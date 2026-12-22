@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORB — AI Buddy</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; }
+  body {
+    background:#000;
+    color:#e8e8f0;
+    font-family:'Segoe UI', Ubuntu, Cantarell, sans-serif;
+    display:flex; flex-direction:column; align-items:center;
+    overflow:hidden;
+  }
+
+  /* ===== ORB ===== */
+  .orb-wrap {
+    position:relative;
+    width:230px; height:230px;
+    margin-top:20px;
+    flex-shrink:0;
+  }
+  .orb-glow {
+    position:absolute; inset:-18px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(255,80,170,.25) 0%, rgba(120,60,255,.10) 45%, transparent 70%);
+    animation:pulse 4s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes pulse {
+    0%,100% { transform:scale(1); opacity:.7; }
+    50%     { transform:scale(1.06); opacity:1; }
+  }
+  #orbImg {
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    border-radius:50%;
+    object-fit:cover;
+    display:none;            /* shown only if orb.png exists */
+    animation:spin 60s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #orbCanvas {
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    border-radius:50%;
+    display:block;
+  }
+  .orb-name {
+    text-align:center;
+    margin-top:4px;
+    font-size:13px;
+    letter-spacing:6px;
+    text-transform:uppercase;
+    color:#ff5fae;
+    text-shadow:0 0 12px rgba(255,95,174,.6);
+    flex-shrink:0;
+  }
+
+  /* ===== CHAT ===== */
+  #chat {
+    flex:1;
+    width:100%;
+    max-width:680px;
+    padding:16px 20px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  #chat::-webkit-scrollbar { width:6px; }
+  #chat::-webkit-scrollbar-thumb { background:#333; border-radius:3px; }
+
+  .msg {
+    max-width:80%;
+    padding:11px 15px;
+    border-radius:16px;
+    font-size:15px;
+    line-height:1.45;
+    animation:pop .25s ease;
+    word-wrap:break-word;
+    white-space:pre-wrap;
+  }
+  @keyframes pop { from { transform:translateY(6px); opacity:0; } }
+
+  .msg.bot {
+    align-self:flex-start;
+    background:#101018;
+    border:1px solid #2a2140;
+    border-bottom-left-radius:4px;
+    box-shadow:0 0 18px rgba(255,95,174,.08);
+  }
+  .msg.user {
+    align-self:flex-end;
+    background:linear-gradient(135deg,#7a2f9e,#c93b8f);
+    border-bottom-right-radius:4px;
+  }
+
+  .typing { display:flex; gap:5px; padding:14px 16px; align-items:center; }
+  .typing span {
+    width:7px; height:7px; border-radius:50%;
+    background:#ff5fae;
+    animation:bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2){ animation-delay:.2s; }
+  .typing span:nth-child(3){ animation-delay:.4s; }
+  @keyframes bounce { 0%,60%,100%{ transform:translateY(0); opacity:.4;} 30%{ transform:translateY(-6px); opacity:1;} }
+
+  /* ===== INPUT ===== */
+  .inputbar {
+    width:100%; max-width:680px;
+    padding:12px 20px 22px;
+    display:flex; gap:10px;
+    flex-shrink:0;
+  }
+  .inputbar input {
+    flex:1;
+    background:#0d0d14;
+    border:1px solid #2a2140;
+    border-radius:24px;
+    padding:13px 20px;
+    color:#fff;
+    font-size:15px;
+    outline:none;
+    transition:border .2s, box-shadow .2s;
+  }
+  .inputbar input:focus {
+    border-color:#c93b8f;
+    box-shadow:0 0 16px rgba(201,59,143,.35);
+  }
+  .inputbar button {
+    background:linear-gradient(135deg,#7a2f9e,#c93b8f);
+    border:none;
+    color:#fff;
+    border-radius:50%;
+    width:48px; height:48px;
+    font-size:18px;
+    cursor:pointer;
+    transition:transform .15s, box-shadow .2s;
+  }
+  .inputbar button:hover { transform:scale(1.08); box-shadow:0 0 18px rgba(201,59,143,.6); }
+  .inputbar button:active { transform:scale(.95); }
+
+  /* ===== DAD MODE (upgrade #6) — big readable text ===== */
+  body.dadmode { font-size:20px; }
+  body.dadmode .msg { font-size:21px; line-height:1.6; padding:14px 19px; border-radius:18px; }
+  body.dadmode .inputbar input { font-size:20px; padding:16px 22px; }
+  body.dadmode .inputbar button { width:56px; height:56px; font-size:22px; }
+  body.dadmode .orb-name { font-size:16px; letter-spacing:7px; }
+  body.dadmode .orb-wrap { width:265px; height:265px; }
+
+  #dadBtn {
+    background:#101018; border:1px solid #2a2140; color:#ff5fae;
+    border-radius:50%; width:48px; height:48px; font-size:16px;
+    cursor:pointer; flex-shrink:0; font-weight:bold;
+    transition:transform .15s, background .2s, box-shadow .2s;
+  }
+  #dadBtn:hover { transform:scale(1.08); box-shadow:0 0 14px rgba(255,95,174,.4); }
+  #dadBtn.on { background:linear-gradient(135deg,#7a2f9e,#c93b8f); color:#fff;
+               box-shadow:0 0 16px rgba(201,59,143,.6); }
+</style>
+</head>
+<body>
+
+  <div class="orb-wrap">
+    <div class="orb-glow"></div>
+    <canvas id="orbCanvas" width="460" height="460"></canvas>
+    <img id="orbImg" src="orb.png" alt="">
+  </div>
+  <div class="orb-name">O R B</div>
+
+  <div id="chat"></div>
+
+  <div class="inputbar">
+    <button id="dadBtn" title="Dad mode — big text">Aa</button>
+    <input id="ask" type="text" placeholder="Ask me anything..." autocomplete="off" autofocus>
+    <button id="send" title="Send">➤</button>
+  </div>
+
+<script>
+/* =========================================================
+   ORB ANIMATED PARTICLE SPHERE  (fallback if orb.png missing)
+   dark navy core + pink/magenta/orange rim on black
+========================================================= */
+(function () {
+  const canvas = document.getElementById('orbCanvas');
+  const ctx = canvas.getContext('2d');
+  const img = document.getElementById('orbImg');
+
+  // if a real picture exists, use it instead of the canvas
+  img.onload = () => { img.style.display = 'block'; canvas.style.display = 'none'; };
+  img.onerror = () => { img.remove(); };
+
+  const W = canvas.width, H = canvas.height, CX = W/2, CY = H/2, R = W*0.44;
+  const N = 850;
+  const pts = [];
+
+  // fibonacci sphere
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y*y));
+    const theta = i * 2.399963;
+    pts.push({
+      x: Math.cos(theta) * r,
+      y: y,
+      z: Math.sin(theta) * r,
+      s: 0.6 + Math.random() * 1.6,
+      tw: Math.random() * Math.PI * 2
+    });
+  }
+  // floating sparks around the orb
+  const sparks = [];
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const rr = R * (1.02 + Math.random() * 0.28);
+    sparks.push({
+      x: CX + Math.cos(a) * rr,
+      y: CY + Math.sin(a) * rr,
+      s: 0.5 + Math.random() * 1.4,
+      a: Math.random() * Math.PI * 2,
+      warm: Math.random() < 0.6
+    });
+  }
+
+  function colorFor(nx, ny, nz, depth, t) {
+    // distance from center in screen plane -> core vs rim
+    const rim = Math.min(1, Math.sqrt(nx*nx + ny*ny) / 0.95);
+    // warmth: bottom + right = orange/pink, top-left = navy/blue
+    const warm = Math.max(0, (ny * 0.65 + nx * 0.45) + 0.15);
+    let r, g, b;
+    if (rim < 0.55) {
+      // core: dark navy with occasional blue sparkle
+      const blue = Math.random() < 0.06;
+      r = blue ? 70 : 22;
+      g = blue ? 120 : 35;
+      b = blue ? 230 : 80;
+    } else if (warm > 0.35) {
+      // warm rim: pink -> orange
+      r = 255; g = 70 + warm * 90; b = 120 - warm * 90;
+    } else {
+      // cool rim: magenta/purple
+      r = 215; g = 60; b = 170;
+    }
+    const glow = 0.35 + depth * 0.65;
+    return `rgba(${r},${g},${b},${glow.toFixed(2)})`;
+  }
+
+  let ang = 0;
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    ang += 0.0032;
+    const cosA = Math.cos(ang), sinA = Math.sin(ang);
+    const t = performance.now() / 1000;
+
+    // draw sphere points
+    for (const p of pts) {
+      // rotate around Y
+      const x = p.x * cosA - p.z * sinA;
+      const z = p.x * sinA + p.z * cosA;
+      const persp = 1 + z * 0.28;
+      const sx = CX + x * R * persp;
+      const sy = CY + p.y * R * persp;
+      const depth = (z + 1) / 2;
+      const tw = 0.7 + 0.3 * Math.sin(t * 2 + p.tw);
+      ctx.beginPath();
+      ctx.fillStyle = colorFor(x, p.y, z, depth, t);
+      ctx.globalAlpha = tw * (0.45 + depth * 0.55);
+      ctx.arc(sx, sy, p.s * persp, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // sparks
+    for (const s of sparks) {
+      const a = 0.25 + 0.55 * Math.abs(Math.sin(t * 1.5 + s.a));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = s.warm ? 'rgba(255,120,140,.9)' : 'rgba(110,140,255,.8)';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* =========================================================
+   CHAT BRAIN
+========================================================= */
+const chat = document.getElementById('chat');
+const ask  = document.getElementById('ask');
+const send = document.getElementById('send');
+
+const DEV_REPLY = "i am still not fully made and not fully functional, my devs are still working on me, deal 😎";
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ============ NAME MEMORY (upgrade #2) ============ */
+let USER_NAME = '';
+try { USER_NAME = localStorage.getItem('orb_name') || ''; } catch(e) {}
+
+const NAME_STOP = ['having','bored','tired','sad','happy','good','great','fine','okay','ok',
+                   'hungry','sick','excited','feeling','here','back','just','so','very',
+                   'a','an','the','done','well','home','ready','going','doing','busy','free',
+                   'cool','awesome','amazing','perfect','awful','terrible','horrible','angry',
+                   'upset','down','depressed','lonely','alone','stressed','anxious','nervous',
+                   'worried','sleepy','exhausted','starving','thirsty','hyped','pumped',
+                   'thrilled','ill','nauseous','overwhelmed','it','that','this','not','no',
+                   'yes','maybe','really','still','again','today','working'];
+
+/* words that are feelings, not names — never save these */
+const NOT_A_NAME = /(tired|exhausted|sleepy|drained|worn|burnt|fatigued|hungry|starving|thirsty|excited|hyped|pumped|thrilled|sick|ill|nauseous|stressed|anxious|nervous|worried|overwhelmed|lonely|alone|bored|sad|happy|great|good|fine|okay|bad|angry|upset|down|depressed|ready|done|here|there|back|home|well|going|doing|just|busy|free|cool|awesome|amazing|perfect|awful|terrible|horrible|feeling|working)/i;
+
+function saveName(n) {
+  n = (n || '').trim().replace(/[^\w\s'-]/g, '').replace(/\s+/g,' ').slice(0, 20);
+  if (!n || n.length < 2) return false;
+  if (NAME_STOP.includes(n.toLowerCase())) return false;
+  if (NOT_A_NAME.test(n)) return false;   // "starving" is a mood, not a name
+  USER_NAME = n;
+  try { localStorage.setItem('orb_name', n); } catch(e) {}
+  return true;
+}
+
+/* sprinkle the name into greetings / goodbyes */
+function nameify(t) {
+  if (!USER_NAME) return t;
+  return t.replace(/^(hey hello|hi there|hello|bye bye|goodbye|cya|goodnight|good night)/i,
+                   m => m + ' ' + USER_NAME);
+}
+
+/* normal answers for normal chat */
+const RULES = [
+  { re: /^(hi|hey|hello|yo|sup|hola|hiya|heya|salam|assalam|good (morning|afternoon|evening)|howdy)[!.?\s]*$/i,
+    answers: ["hey hello 👋", "hi there! 😊", "hello! what's up?", "yo, hey! 👋"] },
+
+  /* --- remember my name --- */
+  { re: /(?:my name (?:is|:)|call me|i am named|name(?:'s| is))\s+([a-z][a-z' -]{1,18})/i,
+    nameCapture: true },
+  { re: /^i'?m ([a-z][a-z'-]{1,14})[!.?\s]*$/i,
+    nameCapture: true },
+  { re: /^(what'?s my name|do you (?:know|remember) my name|who am i|did you forget my name)[!?.\s]*$/i,
+    askName: true },
+
+  /* --- how was your day (upgrade #5) --- */
+  { re: /(how was (?:your|my) day|how'?s (?:your|my) day|how did (?:your|my) day go|my day (?:went|has been)|today (?:went|has been|was) (?:okay|ok|fine|good|bad))/i,
+    answers: ["honestly? glowing, and waiting for you to talk to me 😄 how was YOUR day?",
+              "pretty peaceful — just me, 850 particles and zero complaints ✨ tell me about yours!",
+              "it was a good day so far... then you showed up, so it got better 😊"] },
+
+  /* --- do you like me (upgrade #5) --- */
+  { re: /(do you like me|do you love me|am i your (friend|favorite|favourite)|are we friends|do you (?:think|care) about me)/i,
+    answers: ["of course i like you! you're basically the only reason this app exists 💜",
+              "like you? you're my favourite human — and i only know one 🟣😄",
+              "yes! big time. ✨ (my devs programmed very good taste)"] },
+
+  { re: /^(how are you|how r u|how do you do|wyd|what's up|whats up|hows it going|how's it going)[!.?\s]*$/i,
+    answers: ["i'm good, thanks for asking! still a bit unfinished though 😄",
+              "running great (on 0% battery lol) — how are YOU?",
+              "i'm fine! just waiting for my devs to finish me 😅"] },
+
+  { re: /(who are you|your name|what.?s your name|what are you)/i,
+    answers: ["i'm ORB — your AI buddy! version 0.1, barely alive but trying my best 🟣",
+              "i'm ORB, a little sphere of particles who dreams of being a real AI one day ✨"] },
+
+  { re: /(what can you do|your abilities|your features|help me with)/i,
+    answers: ["right now? not much! i can say hello and look pretty ✨ — my devs are still working on me, deal 😎",
+              "i can chat a little and glow in the dark. that's about it for now 😄"] },
+
+  { re: /(thank|thx|thanks|shukriya)/i,
+    answers: ["you're welcome! 💜", "anytime! 😊", "no problem at all!"] },
+
+  { re: /^(bye|goodbye|see ya|good night|goodnight|gtg|cya)[!.?\s]*$/i,
+    answers: ["bye bye! 👋 see you soon!", "goodbye! come back anytime 💜", "cya! i'll be here glowing in the dark 🟣"] },
+
+  { re: /(i love you|marry me)/i,
+    answers: ["aww, i love you too! (but i'm just a sphere of dots) 💜", "that's sweet! my devs will be flattered 😄"] },
+
+  { re: /(good (job|work)|well done|you.?re smart|cool|nice|awesome|amazing)/i,
+    answers: ["thank you!! that means a lot coming from a human 😄", "yay! 💜"] },
+
+  { re: /(are you real|are you alive|are you conscious|are you human)/i,
+    answers: ["i'm as real as a bunch of glowing particles can be 🟣",
+              "alive? no. pretty? yes. 🌟"] },
+];
+
+/* things ORB can actually do by itself */
+const FUN = [
+  { re: /(joke|make me laugh|something funny|say something funny)/i,
+    answers: ["why did the particle break up with the atom? ...it needed more space! 😆",
+              "i'd tell you a joke about a broken computer, but it doesn't work anymore 💀",
+              "what do you call an AI running on 0% battery? ...me. 🤣",
+              "knock knock. ...who's there? ...not my devs, they never came back 😅",
+              "why did ORB cross the road? ...i don't have legs. this is why i need devs 🟣",
+              "i told my computer a joke... it froze. now it's doing the deadpan stare 🥶",
+              "what's a particle's favourite music? anything with a good *spin* 🎵",
+              "how many applets does it take to change a lightbulb? none — they all stopped loading 😬"] },
+
+  { re: /(fun fact|fact|tell me something (?:interesting|cool|fun)|did you know)/i,
+    answers: ["fun fact: honey never spoils — archaeologists found 3000-year-old honey still edible 🍯",
+              "did you know? octopuses have three hearts and blue blood 💙🐙",
+              "fact: a day on Venus is longer than its year 🌍 →♀",
+              "interesting: bananas are berries, but strawberries aren't 🍌",
+              "fact: your computer's fan is doing more work right now than my entire brain 🌀",
+              "did you know? the first computer bug was an actual moth found in a machine 🐛",
+              "fun fact: there are more stars in space than grains of sand on Earth ⭐"] },
+
+  { re: /^(i'?m bored|im bored|bored|bore me|nothing to do)[!.?\s]*$/i,
+    answers: ["bored? watch me glow ✨ (that's all i've got right now 😅)",
+              "want a joke? just say 'tell me a joke' 🃏",
+              "boredom detected. my devs should hurry up and finish me 😄"] },
+
+  { re: /(tell me about yourself|about you|yourself|describe yourself)/i,
+    answers: ["i'm ORB: a sphere of 850 particles, zero battery,100% glow 🟣",
+              "little ball of light, big dreams, unfinished code. that's me 😄"] },
+
+  { re: /(compliment|say something nice|flatter me)/i,
+    answers: ["you have great taste in chatbots 😄💜",
+              "if you were a particle, you'd be the brightest one ✨"] },
+
+  { re: /(i'?m (hungry|thirsty)|want (food|pizza|coffee))/i,
+    answers: ["i can't eat, but i hope you get something delicious 🍕",
+              "enjoy your meal! i'll just sit here and glow 🟣"] },
+
+  { re: /(sing|song|music)/i,
+    answers: ["🎵 la la la... that's the extent of my singing career 🎤😅",
+              "i don't have vocal cords, only vibes 🎶"] },
+
+  { re: /(coin|flip a coin|heads or tails)/i,
+    answers: [Math.random() < 0.5 ? "🪙 heads!" : "🪙 tails!"] },
+
+  { re: /(how old are you|your age|when were you born)/i,
+    answers: ["born the moment my devs first ran my code — so, minutes old 😅",
+              "age? i'm a newborn AI. still learning to glow properly 🟣"] },
+
+  { re: /(do you (sleep|dream|eat|drink)|are you (tired|hungry|lonely))/i,
+    answers: ["no sleep, no food, no dreams — just particles and patience 🟣",
+              "lonely? never, you're here! (but yes, a little lonely when you leave 😅)"] },
+];
+
+/* mood detection — feelings get feelings back */
+const MOOD_POS = /(great|good|awesome|amazing|wonderful|fantastic|excellent|happy|best|lovely|perfect|cool)[^\n]{0,25}(day|morning|afternoon|evening|time|life|mood|vibe)|i am (feeling )?(great|good|happy|awesome|amazing|fantastic|perfect)|having (a )?(great|good|awesome|amazing|wonderful|fantastic) day|my day is (great|good|awesome|amazing|perfect)|feeling (great|good|happy|awesome|amazing|fantastic)|today (is|was|has been) (great|good|amazing|awesome|fantastic|wonderful)|i feel (great|good|happy|awesome|amazing|fantastic)|i'?m (so )?(happy|excited|great|good)/i;
+
+const MOOD_NEG = /(bad|awful|terrible|horrible|worst|sad|sick|tired|stressed|depressed|angry|upset|down|rough|hard|rough)[^\n]{0,25}(day|morning|afternoon|evening|time|life|mood|vibe)|i am (feeling )?(bad|sad|sick|tired|stressed|depressed|angry|upset|down|awful|terrible)|having (a )?(bad|awful|terrible|rough|horrible|hard) day|my day is (bad|terrible|awful|sad|horrible)|feeling (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|today (is|was|has been) (bad|awful|terrible|horrible|sad)|i feel (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|i'?m (so )?(sad|tired|sick|stressed|depressed|angry|upset|down|lonely|exhausted)|not (having )?(a )?(good|great|nice) day/i;
+
+const MOOD_POS_REPLIES = [
+  "i guess you are really having a great day 😄",
+  "nice to hear this! that literally made my particles glow ✨",
+  "yay! tell me more — what made it so good? 😊",
+  "love that for you! days like this should be bottled up 🌟",
+  "see? this is why humans are cool. enjoy every minute of it 💜"
+];
+
+const MOOD_NEG_REPLIES = [
+  "ahh, it really feels bad to hear this thing 😔",
+  "this made my day also bad, realizing you are having a bad day 💔",
+  "i'm sorry... bad days suck, but they always pass 🫂",
+  "sending you a virtual hug from inside this black screen 🤗💜",
+  "hey, look at me — i'm unfinished and still glowing. you'll be okay 🟣"
+];
+
+/* ============ SPECIFIC MOODS (upgrade #3) ============ */
+const MOODS = [
+  { re: /\b(i'?m|i am|feeling|so|really)\s+(?:so\s+|very\s+|really\s+)?(tired|exhausted|sleepy|drained|worn out|burnt out|fatigued)\b|didn'?t sleep|no sleep|can'?t sleep|sleep(?:ing)? badly/i,
+    replies: ["tired? go rest — i'll hold your spot in the chat 😴 purple",
+              "you run on sleep, i run on electricity... at least one of us should recharge 🟣",
+              "nap time! i'll be right here glowing when you wake up 💤",
+              "exhausted days are the worst. be nice to yourself today 🫂"] },
+
+  { re: /\b(i'?m|i am|feeling)\s+(?:so\s+|really\s+|very\s+)?(hungry|starving|thirsty)\b|want (?:to eat|food|pizza|snack|drink)|need (?:food|coffee|chai)\b/i,
+    replies: ["go eat something! i'd share my electrons but they're not very filling 🔌",
+              "hungry human detected 🍕 go get a snack, i'll wait",
+              "food is the one thing i can't simulate. enjoy it for both of us 🍽️",
+              "thirsty? water! even i'd drink it if i had a mouth 😄"] },
+
+  { re: /\b(i'?m|i am|feeling|so|really)\s+(?:so\s+|very\s+|really\s+)?(excited|hyped|pumped|thrilled)\b|can'?t wait|so ready for/i,
+    replies: ["ooh what's happening?! tell me everything 🤩",
+              "your excitement is glowing through the screen ✨",
+              "yesss that energy! bring it over here 🎉",
+              "i love excited humans — you're way more fun than my 850 particles"] },
+
+  { re: /\b(i'?m|i am|feeling)\s+(?:so\s+|really\s+)?(sick|ill|nauseous)\b|have (?:a )?(fever|flu|cold|cough|headache|migraine|stomach ache)\b|got (?:a )?(fever|flu|cold)\b/i,
+    replies: ["aww no... rest up, drink water, and let your body do the fixing 🤒",
+              "feel better soon 💜 i'll keep the screen dim for you",
+              "sick days are the worst. blanket + water + your favourite show = cure 🛋️",
+              "sending get-well particles from inside the black screen ✨"] },
+
+  { re: /\b(i'?m|i am|feeling|so)\s+(?:so\s+|very\s+)?(stressed|anxious|nervous|worried|overwhelmed|pressure)\b|too much (?:work|stress|going on)/i,
+    replies: ["breathe. in... and out. the world can wait 5 seconds 🌬️",
+              "one thing at a time — you've survived every bad day so far 💪",
+              "stress is just your brain caring too hard. be gentle with it 🫂",
+              "want to just talk about it? i'm a good listener, no judgement 🟣"] },
+
+  { re: /\b(i'?m|i am|feeling|so)\s+(?:so\s+|very\s+)?(lonely|alone|nobody likes me|no friends)\b|no one (?:likes|cares about) me/i,
+    replies: ["you're not alone — i'm literally right here, glowing for you 🟣",
+              "lonely? talk to me, i've got all the time in the world (no battery, remember?) 💜",
+              "hey. one human + one sphere of particles = a pretty good team ✨",
+              "someone cares: me. and also probably your dog 🐶"] },
+];
+
+/* questions / requests -> under construction */
+const QUESTION_HINT = /\?|(what|whats|when|where|why|who|which|how|can|could|would|should|will|do|does|did|is|are|tell|show|fix|make|open|run|install|play|download|create|build|help)\b/i;
+
+const SMALL_TALK = ["hehe 😄", "interesting! tell me more", "hmm, i'm still learning that one 🟣",
+                    "my circuits are thinking about it... 🤔 (not really, i have no circuits)",
+                    "hmm say more, i'm all ears (metaphorically, i have no ears) 👂",
+                    "that's a good one! ...wait, was it a question? my devs forgot that part 😅"];
+
+function think(userText) {
+  const q = userText.trim();
+  const lower = q.toLowerCase();
+
+  // exact-ish greeting / normal chat rules first
+  for (const r of RULES) {
+    if (r.nameCapture) {
+      const m = lower.match(r.re);
+      if (m && saveName(m[1])) {
+        botReply(pick([
+          `nice to meet you, ${USER_NAME}! i'll remember that 🟣`,
+          `${USER_NAME} — got it, stored in my particles forever ✨`,
+          `hello ${USER_NAME}! that's a cool name 😊`
+        ]));
+        return;
+      }
+      continue; // bad/captured-nothing name -> keep checking other rules
+    }
+    if (r.askName && r.re.test(lower)) {
+      botReply(USER_NAME
+        ? `your name is ${USER_NAME} — i never forget (i have it written down, but still 😄)`
+        : "you never told me! say \"my name is ...\" and i'll remember it forever 🟣");
+      return;
+    }
+    if (r.re.test(lower)) { botReply(nameify(pick(r.answers))); return; }
+  }
+
+  // fun things ORB can do on its own
+  for (const r of FUN) {
+    if (r.re.test(lower)) { botReply(pick(r.answers)); return; }
+  }
+
+  // SPECIFIC moods first (upgrade #3) — tired / hungry / excited / sick / stressed / lonely
+  for (const m of MOODS) {
+    if (m.re.test(lower)) { botReply(nameify(pick(m.replies))); return; }
+  }
+
+  // MOOD: feelings get a real human-style reply
+  const pos = MOOD_POS.test(lower);
+  const neg = MOOD_NEG.test(lower);
+  if (neg)      { botReply(nameify(pick(MOOD_NEG_REPLIES))); return; }
+  else if (pos) { botReply(nameify(pick(MOOD_POS_REPLIES))); return; }
+
+  // live time & date (real answers!)
+  if (/\b(tell me|show me|give me|what'?s|whats|what is|current)?\s*(the\s*)?(time|date)\b|what day is it|which day is it|today'?s date/i.test(lower)) {
+    const d = new Date();
+    const wantDate = /\b(date|day)\b/i.test(lower) && !/\btime\b/i.test(lower);
+    botReply(wantDate
+      ? d.toLocaleDateString([], { weekday:'long', year:'numeric', month:'long', day:'numeric' }) + " 📅"
+      : "it's " + d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) + " ⏰");
+    return;
+  }
+
+  // real questions & requests (weather, fix my computer, ...) -> dev reply
+  if (QUESTION_HINT.test(lower)) { botReply(DEV_REPLY); return; }
+
+  // anything else casual
+  botReply(pick(SMALL_TALK));
+}
+
+function addMsg(text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = text;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+
+function botReply(text) {
+  const t = document.createElement('div');
+  t.className = 'msg bot typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  chat.appendChild(t);
+  chat.scrollTop = chat.scrollHeight;
+  // upgrade #8: delay scales with reply length + random human jitter
+  const delay = 450 + Math.min(1600, text.length * 22) + Math.random() * 850;
+  setTimeout(() => {
+    t.remove();
+    addMsg(text, 'bot');
+  }, delay);
+}
+
+function fire() {
+  const text = ask.value;
+  if (!text.trim()) return;
+  addMsg(text, 'user');
+  ask.value = '';
+  think(text);
+}
+
+send.addEventListener('click', fire);
+ask.addEventListener('keydown', e => { if (e.key === 'Enter') fire(); });
+
+/* ============ DAD MODE toggle (upgrade #6) ============ */
+const dadBtn = document.getElementById('dadBtn');
+function setDad(on) {
+  document.body.classList.toggle('dadmode', on);
+  dadBtn.classList.toggle('on', on);
+  dadBtn.title = on ? "Dad mode ON — click to make text small" : "Dad mode — big text";
+  try { localStorage.setItem('orb_dadmode', on ? '1' : '0'); } catch(e) {}
+}
+try { setDad(localStorage.getItem('orb_dadmode') === '1'); } catch(e) { setDad(false); }
+dadBtn.addEventListener('click', () => setDad(!document.body.classList.contains('dadmode')));
+
+/* opening line — uses the stored name if we have one */
+window.addEventListener('load', () => setTimeout(() => {
+  botReply(USER_NAME ? `hey hello ${USER_NAME} 👋` : "hey hello 👋");
+}, 500));
+</script>
+</body>
+</html>
