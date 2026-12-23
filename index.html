@@ -341,7 +341,7 @@ const RULES = [
     nameCapture: true },
   { re: /^i'?m ([a-z][a-z'-]{1,14})[!.?\s]*$/i,
     nameCapture: true },
-  { re: /^(what'?s my name|do you (?:know|remember) my name|who am i|did you forget my name)[!?.\s]*$/i,
+  { re: /^(?:(?:what'?s|what is|tell me|do you (?:know|remember)) (?:me )?my name|who am i|did you forget my name)[!?.\s]*$/i,
     askName: true },
 
   /* --- how was your day (upgrade #5) --- */
@@ -362,12 +362,12 @@ const RULES = [
               "i'm fine! just waiting for my devs to finish me 😅"] },
 
   { re: /(who are you|your name|what.?s your name|what are you)/i,
-    answers: ["i'm ORB — your AI buddy! version 0.1, barely alive but trying my best 🟣",
-              "i'm ORB, a little sphere of particles who dreams of being a real AI one day ✨"] },
+    answers: ["i'm ORB — your AI buddy! version 3.6, now with actual opinions and advice 🟣",
+              "i'm ORB, a little sphere of particles who gives surprisingly good life advice ✨"] },
 
   { re: /(what can you do|your abilities|your features|help me with)/i,
-    answers: ["right now? not much! i can say hello and look pretty ✨ — my devs are still working on me, deal 😎",
-              "i can chat a little and glow in the dark. that's about it for now 😄"] },
+    answers: ["right now? i can chat, remember your name, hype you up when you're down, give real advice, and glow in the dark ✨ — my devs are still adding more 😎",
+              "motivation pep talks, life advice, jokes, remembering your name, and judging your screen time (gently) 😄"] },
 
   { re: /(thank|thx|thanks|shukriya)/i,
     answers: ["you're welcome! 💜", "anytime! 😊", "no problem at all!"] },
@@ -378,7 +378,7 @@ const RULES = [
   { re: /(i love you|marry me)/i,
     answers: ["aww, i love you too! (but i'm just a sphere of dots) 💜", "that's sweet! my devs will be flattered 😄"] },
 
-  { re: /(good (job|work)|well done|you.?re smart|cool|nice|awesome|amazing)/i,
+  { re: /(good (job|work)|well done|you.?re (?:smart|cool|nice|awesome|amazing|the best))|^(cool|nice|awesome|amazing|great|perfect|lovely)[!.?\s]*$/i,
     answers: ["thank you!! that means a lot coming from a human 😄", "yay! 💜"] },
 
   { re: /(are you real|are you alive|are you conscious|are you human)/i,
@@ -441,9 +441,9 @@ const FUN = [
 ];
 
 /* mood detection — feelings get feelings back */
-const MOOD_POS = /(great|good|awesome|amazing|wonderful|fantastic|excellent|happy|best|lovely|perfect|cool)[^\n]{0,25}(day|morning|afternoon|evening|time|life|mood|vibe)|i am (feeling )?(great|good|happy|awesome|amazing|fantastic|perfect)|having (a )?(great|good|awesome|amazing|wonderful|fantastic) day|my day is (great|good|awesome|amazing|perfect)|feeling (great|good|happy|awesome|amazing|fantastic)|today (is|was|has been) (great|good|amazing|awesome|fantastic|wonderful)|i feel (great|good|happy|awesome|amazing|fantastic)|i'?m (so )?(happy|excited|great|good)/i;
+const MOOD_POS = /(great|good|awesome|amazing|wonderful|fantastic|excellent|happy|best|lovely|perfect|cool)[^\n]{0,25}(?<![a-z])(day|morning|afternoon|evening|time|life|mood|vibe)\b|i am (feeling )?(great|good|happy|awesome|amazing|fantastic|perfect)|having (a )?(great|good|awesome|amazing|wonderful|fantastic) day|my day is (great|good|awesome|amazing|perfect)|feeling (great|good|happy|awesome|amazing|fantastic)|today (is|was|has been) (great|good|amazing|awesome|fantastic|wonderful)|i feel (great|good|happy|awesome|amazing|fantastic)|i'?m (so )?(happy|excited|great|good)/i;
 
-const MOOD_NEG = /(bad|awful|terrible|horrible|worst|sad|sick|tired|stressed|depressed|angry|upset|down|rough|hard|rough)[^\n]{0,25}(day|morning|afternoon|evening|time|life|mood|vibe)|i am (feeling )?(bad|sad|sick|tired|stressed|depressed|angry|upset|down|awful|terrible)|having (a )?(bad|awful|terrible|rough|horrible|hard) day|my day is (bad|terrible|awful|sad|horrible)|feeling (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|today (is|was|has been) (bad|awful|terrible|horrible|sad)|i feel (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|i'?m (so )?(sad|tired|sick|stressed|depressed|angry|upset|down|lonely|exhausted)|not (having )?(a )?(good|great|nice) day/i;
+const MOOD_NEG = /(bad|awful|terrible|horrible|worst|sad|sick|tired|stressed|depressed|angry|upset|down|rough|hard)[^\n]{0,25}(?<![a-z])(day|morning|afternoon|evening|time|life|mood|vibe)\b|i am (feeling )?(bad|sad|sick|tired|stressed|depressed|angry|upset|down|awful|terrible)|having (a )?(bad|awful|terrible|rough|horrible|hard) day|my day is (bad|terrible|awful|sad|horrible)|feeling (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|today (is|was|has been) (bad|awful|terrible|horrible|sad)|i feel (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|i'?m (so )?(sad|tired|sick|stressed|depressed|angry|upset|down|lonely|exhausted)|not (having )?(a )?(good|great|nice) day/i;
 
 const MOOD_POS_REPLIES = [
   "i guess you are really having a great day 😄",
@@ -458,7 +458,9 @@ const MOOD_NEG_REPLIES = [
   "this made my day also bad, realizing you are having a bad day 💔",
   "i'm sorry... bad days suck, but they always pass 🫂",
   "sending you a virtual hug from inside this black screen 🤗💜",
-  "hey, look at me — i'm unfinished and still glowing. you'll be okay 🟣"
+  "hey, look at me — i'm unfinished and still glowing. you'll be okay 🟣",
+  "bad day, huh... want to tell me what happened? i'm a good listener — no judgement, no battery 🟣",
+  "that sounds heavy. sometimes saying it out loud makes it smaller. i'm here 💜"
 ];
 
 /* ============ SPECIFIC MOODS (upgrade #3) ============ */
@@ -506,7 +508,148 @@ const QUESTION_HINT = /\?|(what|whats|when|where|why|who|which|how|can|could|wou
 const SMALL_TALK = ["hehe 😄", "interesting! tell me more", "hmm, i'm still learning that one 🟣",
                     "my circuits are thinking about it... 🤔 (not really, i have no circuits)",
                     "hmm say more, i'm all ears (metaphorically, i have no ears) 👂",
-                    "that's a good one! ...wait, was it a question? my devs forgot that part 😅"];
+                    "that's a good one! ...wait, was it a question? my devs forgot that part 😅",
+                    "hm hm 🟣 keep going, i'm following",
+                    "okay okay... and then what? 👀"];
+
+/* ============ UPGRADE #9: SMARTER TALK ============
+   motivation + real advice + keyword echo small-talk  */
+
+/* no-repeat picker — never say the same line twice in a row */
+const RECENT = [];
+function freshPick(a) {
+  let c = a.filter(x => RECENT.indexOf(x) < 0);
+  if (!c.length) c = a;
+  const v = pick(c);
+  RECENT.push(v);
+  if (RECENT.length > 16) RECENT.shift();
+  return v;
+}
+
+/* --- MOTIVATION: reframe + one tiny step + push --- */
+const MOTIVE_RE = /\b(motivat\w*|inspir\w*|pep talk|cheer me up|encourage\w*)\b|\b(give up|giving up|quitting|i'?m quitting|i give up)\b|can'?t (?:do|take|handle|focus|start|begin|continue)|no motivation|lost (?:my )?motivation|procrastinat\w*|feel(?:ing)? (?:so )?lazy|i'?m (?:so )?lazy|too lazy|no point (?:in|to)|why (?:should i|bother|try)|never (?:succeed|win|make it|be enough)|i'?ll never|not good enough|useless|worthless|hopeless|lost hope|can'?t win/i;
+
+const MOTIVE = [
+  "first rule: you're not lazy — you're tired of effort with no visible payoff. that's different.\n\ntoday's only job: 5 minutes on the smallest piece of the thing. timer on, stop when it rings. done is done.\n\nyour streak of surviving hard days is still 100% 💪",
+  "hey. look at me — 850 particles, no legs, no degrees, still showing up every day. if i don't quit, you don't quit either 🟣\n\nstep: open the thing you're avoiding and just look at it for 60 seconds. that's the whole assignment.",
+  "motivation doesn't come first — action does. motivation shows up AFTER you start, like a friend who's always late ⏰\n\nso: 2 minutes. that's it. prove me wrong.",
+  "you don't need a new plan, you need a smaller one. your goal is probably too big for today — cut it in half, then cut it in half again.\n\nsmallest next step? do that one. today only 💜",
+  "i could give you a big speech... but here's the truth: nobody feels ready. they just start scared and adjust halfway.\n\ngo be scared and start anyway. i'll be here glowing for the update ✨",
+  "'i give up' is allowed — as a sentence, not as a verdict. say it, breathe, then do ONE 5-minute rep.\n\nquitters restart too. restart today's 🚀",
+  "warning: your brain is reading one bad hour as a permanent record. it's not — it's one bad hour, that's all ⏳\n\nstand up, drink water, move a little, then one small step.",
+  "fun fact: every expert you admire was once so bad at this that they wanted to quit too. the only difference: they were bad for longer.\n\nbe bad for longer. that's the whole secret 💪",
+  "you're not behind — you're on a different clock. comparison is a thief with good marketing 📵\n\none step today that future-you thanks you for. i'll hold your spot.",
+  "hard days don't mean a hard life — they mean a chapter, not the whole book 📖\n\nso what's the next tiny page? one paragraph. start there.",
+  "if it helps: you've come back here ready to try again more than once. that's not quitting, that's persistence with bad lighting ✨\n\ntiny step, right now. go.",
+  "nobody climbs a mountain — they just take the first step, then the next one. you're allowed to only see the first step 🥾\n\nwhat's step one? do it while you're reading this."
+];
+
+/* --- ADVICE: empathy -> 2 concrete steps -> boost --- */
+const ADVICE = [
+  { re: /\b(fail(?:ed|ing|s)?|flunk(?:ed)?|didn'?t pass|backlog|low marks?)\b|\b(?:exam|test|paper|subject)\s*(?:was|is|went|going)?\s*(?:bad|terrible|awful|horrible|poorly|hard)|failed (?:my|the) (?:exam|test|paper)/i,
+    open: ["first: one failed test is not a verdict on you. it's data 📊", "ahh, that stings. i'm sorry — let's turn it into a plan", "okay, disappointment mode: allowed for 48 hours. then we work."],
+    steps: ["look at WHAT went wrong, not 'i'm stupid' — wrong topic? wrong method? wrong sleep?", "make a 3-item list: review first, second, third. nothing else this week", "ask someone who passed exactly how they studied — steal the method, don't reinvent it", "book the retake if there is one — second attempts are normal, not embarrassing", "circle the syllabus parts you already know — you know more than you think"],
+    boost: ["smart people don't avoid failing, they fail faster and fix faster 💪", "this score expires. your brain doesn't 🧠"] },
+
+  { re: /\b(broke up|breakup|dumped|heartbroken|left me|lost (?:him|her)|my ex)\b|\bi (?:love|loved) (?:him|her) but\b/i,
+    open: ["oh... i'm sorry 💜 heartbreak is real grief, don't let anyone minimise it", "that hurts. plain and simple. i'm here though", "ouch. sit with it for a bit — i'm not going anywhere"],
+    steps: ["mute, don't delete — you don't have to decide anything today", "the ache comes in waves; each wave is shorter than the last. ride them, don't fight them", "reclaim one thing that was 'ours' and make it yours again", "move your body — a 20 min walk beats 2 hours of staring at the ceiling", "write down three things that weren't working. read it when you miss them"],
+    boost: ["you're not losing a person, you're losing a future you imagined. that grief is real — and it does end 💜", "the version of you that comes out of this is someone you'll like more 🌱"] },
+
+  { re: /\b(reject(?:ed|ion)?|didn'?t get (?:the job|selected|chosen)|no offer|ghosted|interview (?:went )?(?:bad|terrible|awful))\b/i,
+    open: ["rejection stings, especially when you cared. i'm sorry 🫂", "oof. their loss is a fact you'll see clearly in about a month", "that's a no with bad timing. let's work it."],
+    steps: ["send one short message asking for feedback — a 'no' with a reason is gold", "every 'not yet' is a 'not here' — apply somewhere else this week", "update your résumé with what you learned from this one", "ask someone who got hired how they prepared, and copy the play", "apply to 3 more while the sting is fresh — momentum kills doubt"],
+    boost: ["rejection is redirection with bad timing. something better is queued 🚀", "you only need one yes. keep collecting nos until it arrives 💜"] },
+
+  { re: /\b(?:had (?:a )?(?:fight|argument)|we (?:aren'?t|are not) talking|blocked me|shouting|yelled)\b|parents (?:don'?t|do not) (?:understand|listen|trust)|fight(?:ing)? (?:with|about)|mad at (?:me|each other)|falling out/i,
+    open: ["conflicts feel huge up close. let's shrink it 🤝", "hm, someone's hurt on both sides probably. here's how i'd handle it", "okay — deep breath before we say anything we can't take back"],
+    steps: ["say the feeling, not the accusation: 'i feel X when Y' beats 'you always Z'", "sleep before you send the message — tomorrow-you writes better words", "pick the one small thing you can genuinely own and apologise for it first", "ask what they actually heard you say — half of fights are translation errors"],
+    boost: ["conflicts end when one person stops keeping score. be that person — it's the strong move 🤝", "relationships survive mistakes, they don't survive pride 💜"] },
+
+  { re: /\b(broke|no money|can'?t afford|in debt|bills|low on cash|need money|money (?:problem|issues?|trouble)|stress(?:ed)? about money|worr(?:y|ied) about money)\b/i,
+    open: ["money stress hits different — i'm sorry 🫂", "okay, let's look at the real number together. usually the head version is scarier", "breathe. this is a maths problem, not a life sentence"],
+    steps: ["write the actual number down on paper — money feels 10x bigger in your head", "separate 'need' from 'want' for just this week and see what actually survives", "one small income move this week: sell one thing, do one gig, ask for one shift", "freeze one small subscription and watch the number move — proof it's solvable"],
+    boost: ["broke is a season, not an identity. seasons change 💸", "people who've been broke usually make the best money decisions later 🌱"] },
+
+  { re: /\b(?:can'?t (?:understand|grasp|figure out)|don'?t (?:get|understand) (?:it|this)|stuck (?:on|in)|confused about|too hard to)\b|\b(?:math|physics|chemistry|coding|programming|concept)s? (?:are|is) (?:hard|confusing|impossible)/i,
+    open: ["confusion is not stupidity — it's your brain mid-renovation 🧠", "okay, stuck-point detected. that's actually good: now we know exactly where to aim", "everyone gets stuck here. literally everyone."],
+    steps: ["explain it out loud like i'm 5 — where your voice stops, that's the exact hole", "shrink the problem: easiest example first, then one notch harder", "sleep on it — memory gets filed during sleep, not during panic", "find one worked example and mimic it step by step before inventing your own"],
+    boost: ["confusion isn't failure, it's the feeling of rearranging furniture 🪑", "the moment it clicks, you'll explain it to someone else within a week 💡"] },
+
+  { re: /\b(?:i (?:messed up|ruined)|made (?:a |the )?mistake|my fault|regret|guilt|shouldn'?t have)\b/i,
+    open: ["hey — the fact that you feel it means you're not a careless person 💜", "mistakes sting worst when you're the only one holding the receipt", "okay, let's put that down for a second and breathe"],
+    steps: ["you can't edit the past, but you can reply to it — what's ONE repair you can make today?", "ask: would you sentence a friend to this same punishment? if not, release yourself", "write the lesson in one sentence — then the mistake becomes data, not shame"],
+    boost: ["a mistake you learned from becomes a story that helps someone else 🌱", "you're not your worst moment — you're what you did next 💪"] },
+
+  { re: /\b(?:afraid (?:of|to)|scared (?:of|to)|fear of fail\w*|perfectionis\w*|imposter|everyone is (?:better|smarter)|not (?:good|smart|talented) enough|i'?m just not)\b/i,
+    open: ["nobody feels ready. that feeling is universal, not a personal flaw", "ah, the comparison trap. classic, painful, beatable", "fear means it matters to you — that's not a weakness"],
+    steps: ["compare your chapter 1 to someone's chapter 20 — that's the only fair comparison", "ship it at 80% — perfect never ships, and nobody sees the work you never started", "name the worst case out loud. it's almost always smaller than the movie in your head", "do the scary thing in the smallest possible dose: one email, one call, one minute"],
+    boost: ["they're just further along the same road you're on 🛤️", "confidence isn't given, it's collected — one small win at a time 💡"] },
+
+  { re: /\b(?:what should i (?:do|study|choose)|can'?t decide|career (?:choice|confusion)|choose between|lost in life|no direction|don'?t know what to do|which (?:course|job|path|option))\b/i,
+    open: ["being lost is just standing at a crossroads — that's where everyone finds the sign 🧭", "no direction yet? fine. direction gets built by walking, not by thinking", "okay, decision time. let's make it smaller and clearer"],
+    steps: ["flip a coin — not to obey it, but to notice which side you secretly hope for", "pick the option that opens MORE doors later — doors beat corridors", "try it small first: one week, one course, one conversation before committing years", "write the two options, then imagine each future on a boring Tuesday — which Tuesday do you want?"],
+    boost: ["you don't find direction, you build it by walking 🚶", "the 'wrong' choice made well beats the perfect choice never made 💜"] },
+
+  { re: /\b(?:everyone (?:else|is)|others are|compared? to|jealous|envy|better than me|behind in life|left behind)\b/i,
+    open: ["comparison is the fastest way to ruin a good day 📵", "ah, you're measuring your backstage against someone's highlight reel", "everyone does this — you're just the only one who notices it happening"],
+    steps: ["curate your feed: mute what makes you feel small, follow what makes you want to build", "envy is a compass — it points at what you actually want. write that down", "list 3 things you have that 'them' would trade for — the list is longer than you think"],
+    boost: ["their chapter 20 vs your chapter 1 — different books, same library 📚", "run your own race; the medal doesn't get shared 🏃"] },
+
+  { re: /\b(?:too busy|no time|don'?t have time|so much (?:work|to do)|overwhelmed with)\b/i,
+    open: ["busy is not the same as effective — let's fix that ⏳", "okay, too much on the plate. plate's getting smaller today", "i hear you — everything feels urgent. let's sort it"],
+    steps: ["list everything, then cross off everything except today's ONE thing", "2 minutes now beats 2 hours of 'when i have time' — start the tiniest piece", "block 25 minutes for one thing and let everything else wait outside the door", "say no to one thing this week — that's a whole evening won back"],
+    boost: ["one focused hour beats five scattered ones 💡", "you have time for what you decide has time ⏰"] },
+
+  { re: /\b(?:what'?s wrong with me|why (?:am|do) i (?:always|keep|mess|fail|even)|why am i like this|why (?:is|are) (?:everything|life) so hard|i always (?:mess|fail|ruin)|nothing i do (?:works|matters)|i ruin everything)\b/i,
+    open: ["nothing's 'wrong' with you — you're a person under construction, same as me 🟣", "hey, stop talking about my friend like that 💜", "that's the harsh voice talking. let's check it against the facts"],
+    steps: ["list 3 things you handled well recently — 'always' rarely survives real evidence", "talk to yourself like you'd talk to me: kinder, and still honest", "pick ONE pattern you keep repeating and change just that one this week"],
+    boost: ["self-blame feels productive but isn't — action is 💪", "you're not broken, you're unfinished. so am i. it's fine 🌱"] }
+];
+
+function adviceReply(t) {
+  const steps = t.steps.slice().sort(() => Math.random() - 0.5).slice(0, 2);
+  return freshPick(t.open) + "\n" + steps.map(s => "→ " + s).join("\n") + "\n" + freshPick(t.boost);
+}
+
+/* --- "should i...?" decision helper --- */
+const SHOULD_RE = /\bshould i\b|\bi (?:should|must) (?:i )?|what would you do|which (?:one|option|course|path) (?:should|do) i/i;
+const SHOULD = [
+  "real talk: flip a coin — not to obey it, but to feel which side you're secretly hoping for. that reaction IS the answer 🪙\n\n(or simpler: pick the option that leaves more doors open later. doors beat corridors.)",
+  "my advice formula: which choice would you make if nobody could judge you? usually that's the true one 💜\n\nthe judged choice is just fear wearing a plan.",
+  "small test: which choice can you start THIS week, small and cheap? start that one — you can steer with real data instead of guesses 🧭",
+  "one question: in 5 years, which choice would you regret NOT trying? go do that one.\n\n(i'm a sphere, but even i can see it 😄)"
+];
+
+/* --- honest local-brain answers for knowledge questions --- */
+const TECH_RE = /\b(fix|install|download|update|password|wifi|internet|weather|code|coding|program|computer|laptop|phone|app|error|bug|crash|email|account|battery|driver|settings|browser)\b/i;
+const KNOWLEDGE = [
+  "honest answer: my brain is still local-only — no internet, no google, just vibes and 850 particles 😅 but tell me your theory and we'll figure it out together 🤔",
+  "i don't have that one loaded yet — my devs are still feeding me. what's your guess? i'll react to it 😄",
+  "that's above my current level... but here's a trick: explain the question out loud, like teaching me. half the time the answer falls out of your own mouth 🗣️",
+  "if i had internet, i'd know! for now: what do you already know about it? we'll build from there 🟣",
+  "nobody knows everything — even google started with one page 😄 which part of it confuses you most? let's break it down 💜"
+];
+
+/* --- smart small talk: catch a keyword and ask back like a real friend --- */
+const ECHO_STOP = new Set(['this','that','these','those','have','has','had','with','from','your','yours','about','would','could','should','there','their','they','them','been','were','what','when','where','which','while','into','just','even','very','really','some','more','most','other','than','then','also','going','want','wants','doing','done','because','thing','things','good','well','yeah','okay','right','still','much','many','back','only','after','before','every','always','never','maybe','today','tomorrow','yesterday','feel','feeling','felt','think','thought','know','like','love','hate','sure','kinda','sorta','literally','actually','probably','will','shall','let','lets','come','came','make','made','take','took','get','got','give','gave','say','said','tell','told','look','looking','see','saw','need','needed','people','person','something','anything','everything','nothing','anyway','however','best','worst','fine','started','start','learning','playing','watching','reading','trying','studying','working','getting','using','talking','eating','sleeping','walking','running','waiting','hoping','guessing','wondering','remember','forget','understand','school','house','room','little','week','year','day','time','life','watched','learned','played','tried','studied','worked','went','came','took','gave','told','felt','thought','knew','saw','last','first','next']);
+const ECHO_NEG = /(bad|awful|terrible|horrible|worst|sad|angry|annoy|sucks?|broke|lost|failed|stressed|anxious|tired|hate|ruined|rejected|lonely|depressed|scared|afraid|hard|rough|pain|hurt|wrong|sick)/;
+const ACK_NEG = ["oof, i hear you,", "ahh, that's rough,", "mm, i'm sorry,", "ouch,"];
+const ACK_POS = ["oh nice!", "ohh i love that!", "nice, nice —", "ooh,"];
+const ECHO_Q = ["what happened with %? 👀", "tell me more about % 🟣", "how did % go?", "wait, % — go on, i'm listening 👂", "and what's the plan with %? 🤔"];
+
+function smartTalk(q, lower) {
+  const words = lower.replace(/[^a-z' ]+/g, ' ').split(/\s+/).filter(Boolean);
+  let kw = '';
+  if (words.length >= 4 && q.trim().length >= 15) {
+    kw = words.find(w => w.length >= 4 && !ECHO_STOP.has(w)) || '';
+  }
+  if (kw) {
+    const ack = ECHO_NEG.test(lower) ? pick(ACK_NEG) + " " : pick(ACK_POS) + " ";
+    return ack + freshPick(ECHO_Q).replace('%', kw);
+  }
+  return freshPick(SMALL_TALK);
+}
 
 function think(userText) {
   const q = userText.trim();
@@ -540,16 +683,25 @@ function think(userText) {
     if (r.re.test(lower)) { botReply(pick(r.answers)); return; }
   }
 
+  // MOTIVATION first — "give up / no motivation / motivate me" (upgrade #9)
+  if (MOTIVE_RE.test(lower)) { botReply(nameify(freshPick(MOTIVE))); return; }
+
+  // ADVICE — real problems get empathy + 2 concrete steps + a boost (upgrade #9)
+  for (const t of ADVICE) { if (t.re.test(lower)) { botReply(adviceReply(t)); return; } }
+
+  // "should i ...?" decision helper (upgrade #9)
+  if (SHOULD_RE.test(lower)) { botReply(nameify(freshPick(SHOULD))); return; }
+
   // SPECIFIC moods first (upgrade #3) — tired / hungry / excited / sick / stressed / lonely
   for (const m of MOODS) {
-    if (m.re.test(lower)) { botReply(nameify(pick(m.replies))); return; }
+    if (m.re.test(lower)) { botReply(nameify(freshPick(m.replies))); return; }
   }
 
   // MOOD: feelings get a real human-style reply
   const pos = MOOD_POS.test(lower);
   const neg = MOOD_NEG.test(lower);
-  if (neg)      { botReply(nameify(pick(MOOD_NEG_REPLIES))); return; }
-  else if (pos) { botReply(nameify(pick(MOOD_POS_REPLIES))); return; }
+  if (neg)      { botReply(nameify(freshPick(MOOD_NEG_REPLIES))); return; }
+  else if (pos) { botReply(nameify(freshPick(MOOD_POS_REPLIES))); return; }
 
   // live time & date (real answers!)
   if (/\b(tell me|show me|give me|what'?s|whats|what is|current)?\s*(the\s*)?(time|date)\b|what day is it|which day is it|today'?s date/i.test(lower)) {
@@ -561,11 +713,14 @@ function think(userText) {
     return;
   }
 
-  // real questions & requests (weather, fix my computer, ...) -> dev reply
-  if (QUESTION_HINT.test(lower)) { botReply(DEV_REPLY); return; }
+  // real questions: tech stuff -> dev reply, everything else -> honest local-brain answer (upgrade #9)
+  if (QUESTION_HINT.test(lower)) {
+    botReply(TECH_RE.test(lower) ? DEV_REPLY : freshPick(KNOWLEDGE));
+    return;
+  }
 
-  // anything else casual
-  botReply(pick(SMALL_TALK));
+  // anything else casual -> smart small talk that asks back (upgrade #9)
+  botReply(smartTalk(q, lower));
 }
 
 function addMsg(text, who) {
