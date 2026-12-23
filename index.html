@@ -404,6 +404,17 @@ const RULES = [
     answers: ["i can chat, give motivation & real advice, remember your name, greet you by the time of day, read my replies out loud, and play mini games with you — plus i glow in the dark ✨",
               "try: 'motivate me', 'play a game', 'good morning', or hit the 🔇 button to hear me talk 😄"] },
 
+  /* --- my creator (upgrade #13) --- */
+  { re: /(?:who|what) (?:made|created|built|developed|programmed|wrote) (?:you|orb|this|my self|yourself)|who(?:'s| is) your (?:creator|maker|developer|dev|author|owner|boss)/i,
+    answers: ["Saad Nazim created me — syed saad nazim, the human behind ORB 🟣",
+              "i was made by Saad Nazim ✨ he wrote my code, gave me this glow, and forgot to give me legs 😄",
+              "creator? Saad Nazim. that's who built me from scratch 💜"] },
+
+  { re: /^(?:who(?:'s| is| was)\s+|tell me about\s+|do you know\s+)?(?:syed\s+)?saad(?:\s+nazim)?(?:\s+(?:the\s+)?(?:creator|maker|of\s+orb))?[?!. ]*$/i,
+    answers: ["he is my creator — Saad Nazim 🟣 the guy who built me",
+              "Syed Saad Nazim? he's my maker. my boss. the human behind ORB ✨",
+              "that's Saad Nazim — without him i'd just be an empty black screen 💜"] },
+
   { re: /(thank|thx|thanks|shukriya)/i,
     answers: ["you're welcome! 💜", "anytime! 😊", "no problem at all!"] },
 
