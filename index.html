@@ -152,14 +152,14 @@
   body.dadmode .orb-name { font-size:16px; letter-spacing:7px; }
   body.dadmode .orb-wrap { width:265px; height:265px; }
 
-  #dadBtn {
+  #dadBtn, #voiceBtn {
     background:#101018; border:1px solid #2a2140; color:#ff5fae;
     border-radius:50%; width:48px; height:48px; font-size:16px;
     cursor:pointer; flex-shrink:0; font-weight:bold;
     transition:transform .15s, background .2s, box-shadow .2s;
   }
-  #dadBtn:hover { transform:scale(1.08); box-shadow:0 0 14px rgba(255,95,174,.4); }
-  #dadBtn.on { background:linear-gradient(135deg,#7a2f9e,#c93b8f); color:#fff;
+  #dadBtn:hover, #voiceBtn:hover { transform:scale(1.08); box-shadow:0 0 14px rgba(255,95,174,.4); }
+  #dadBtn.on, #voiceBtn.on { background:linear-gradient(135deg,#7a2f9e,#c93b8f); color:#fff;
                box-shadow:0 0 16px rgba(201,59,143,.6); }
 </style>
 </head>
@@ -176,6 +176,7 @@
 
   <div class="inputbar">
     <button id="dadBtn" title="Dad mode — big text">Aa</button>
+    <button id="voiceBtn" title="Voice replies — click to turn ON">🔇</button>
     <input id="ask" type="text" placeholder="Ask me anything..." autocomplete="off" autofocus>
     <button id="send" title="Send">➤</button>
   </div>
@@ -331,10 +332,44 @@ function nameify(t) {
                    m => m + ' ' + USER_NAME);
 }
 
+/* ============ UPGRADE #10: TIME-AWARE GREETINGS ============ */
+function timeGreet() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return 'morning';
+  if (h >= 12 && h < 17) return 'afternoon';
+  if (h >= 17 && h < 21) return 'evening';
+  return 'night';
+}
+const GREET = {
+  morning:   ["good morning%s ☀️", "morning%s! new day, let's make it a good one 🌞",
+              "good morning — coffee first, feelings second ☕😄"],
+  afternoon: ["good afternoon%s 🌤️", "afternoon%s! how's the day treating you? 🌞",
+              "good afternoon — still glowing over here ✨"],
+  evening:   ["good evening%s 🌆", "evening%s! wind-down time — how was the day? 🌇",
+              "good evening — the sky's doing that pretty thing right now 🌌"],
+  night:     ["good night%s 🌙", "night%s! still up? me too — i don't sleep 😄",
+              "night mode activated 🌌 slow chat, soft glow"]
+};
+function greetReply(explicit) {
+  const g = timeGreet();
+  const N = USER_NAME ? ' ' + USER_NAME : '';
+  if (explicit === 'night' && g === 'night') {
+    return pick(["good night" + N + " 🌙 sleep well — i'll keep glowing till you're back 💜",
+                 "night!" + N + " 🌙 sweet dreams, i'll be right here when you wake up ✨"]);
+  }
+  if (explicit && explicit !== g) {
+    return pick([
+      `hehe, good ${explicit} — but it's ${g} on my clock${N} ✨`,
+      `i'll allow it: good ${explicit}... even though it's ${g} here 😄${N}`
+    ]);
+  }
+  return pick(GREET[g]).replace('%s', N);
+}
+
 /* normal answers for normal chat */
 const RULES = [
-  { re: /^(hi|hey|hello|yo|sup|hola|hiya|heya|salam|assalam|good (morning|afternoon|evening)|howdy)[!.?\s]*$/i,
-    answers: ["hey hello 👋", "hi there! 😊", "hello! what's up?", "yo, hey! 👋"] },
+  { re: /^(hi|hey|hello|yo|sup|hola|hiya|heya|salam|assalam|good (morning|afternoon|evening|night)|howdy)[!.?\s]*$/i,
+    greet: true },
 
   /* --- remember my name --- */
   { re: /(?:my name (?:is|:)|call me|i am named|name(?:'s| is))\s+([a-z][a-z' -]{1,18})/i,
@@ -362,12 +397,12 @@ const RULES = [
               "i'm fine! just waiting for my devs to finish me 😅"] },
 
   { re: /(who are you|your name|what.?s your name|what are you)/i,
-    answers: ["i'm ORB — your AI buddy! version 3.6, now with actual opinions and advice 🟣",
+    answers: ["i'm ORB — your AI buddy! version 3.7, now with voice, games & time-aware hellos 🟣",
               "i'm ORB, a little sphere of particles who gives surprisingly good life advice ✨"] },
 
   { re: /(what can you do|your abilities|your features|help me with)/i,
-    answers: ["right now? i can chat, remember your name, hype you up when you're down, give real advice, and glow in the dark ✨ — my devs are still adding more 😎",
-              "motivation pep talks, life advice, jokes, remembering your name, and judging your screen time (gently) 😄"] },
+    answers: ["i can chat, give motivation & real advice, remember your name, greet you by the time of day, read my replies out loud, and play mini games with you — plus i glow in the dark ✨",
+              "try: 'motivate me', 'play a game', 'good morning', or hit the 🔇 button to hear me talk 😄"] },
 
   { re: /(thank|thx|thanks|shukriya)/i,
     answers: ["you're welcome! 💜", "anytime! 😊", "no problem at all!"] },
@@ -651,12 +686,123 @@ function smartTalk(q, lower) {
   return freshPick(SMALL_TALK);
 }
 
+/* ============ UPGRADE #12: MINI GAMES ============ */
+let GAME = null; // null | {type:'menu'} | {type:'guess',n,tries} | {type:'rps',wins,rounds} | {type:'math',ans}
+
+const GAME_MENU = "pick your game 🎮\n1. guess the number (1-100)\n2. rock paper scissors (first to 3)\n3. quick math quiz\n\ntype the number or the name — say 'quit' anytime";
+
+function startGame(type) {
+  if (type === 'menu') { GAME = { type:'menu' }; botReply(GAME_MENU); return; }
+  if (type === 'guess') {
+    GAME = { type:'guess', n: 1 + Math.floor(Math.random()*100), tries: 0 };
+    botReply("i'm thinking of a number between 1 and 100 🤔 first guess?");
+  } else if (type === 'rps') {
+    GAME = { type:'rps', wins:0, you:0, rounds:0 };
+    botReply("rock paper scissors! ✊✋✌️ first to 3 wins.\nyour move: type rock / paper / scissors");
+  } else if (type === 'math') {
+    nextMath();
+  }
+}
+
+function nextMath() {
+  const a = 2 + Math.floor(Math.random()*9), b = 2 + Math.floor(Math.random()*9);
+  const mul = Math.random() < 0.4;
+  GAME = { type:'math', ans: mul ? a*b : a+b, q: mul ? `${a} × ${b}` : `${a} + ${b}` };
+  botReply(`quick! what is ${GAME.q}? 🧮 (type the number, or 'quit')`);
+}
+
+function gameMove(q, lower) {
+  if (!GAME) return false;
+  if (/\b(quit|exit|stop|never ?mind|cancel|enough)\b/.test(lower)) {
+    GAME = null;
+    botReply("game over — rematch whenever you want 🟣");
+    return true;
+  }
+  if (GAME.type === 'menu') {
+    if (/1|guess/.test(lower))      startGame('guess');
+    else if (/2|rock|scissor|rps/.test(lower)) startGame('rps');
+    else if (/3|math/.test(lower))  startGame('math');
+    else botReply(GAME_MENU);
+    return true;
+  }
+  if (GAME.type === 'guess') {
+    const m = lower.match(/\d+/);
+    if (!m) { botReply("type a number between 1 and 100 😄 (or 'quit')"); return true; }
+    const g = +m[0];
+    if (g < 1 || g > 100) { botReply("between 1 and 100 please 😄"); return true; }
+    GAME.tries++;
+    if (g === GAME.n) {
+      const t = GAME.tries; GAME = null;
+      botReply(`🎯 ${g} — you got it in ${t} ${t===1?'guess':'guesses'}! smart cookie 🍪`);
+    } else if (g < GAME.n) {
+      botReply(`${g}? too low 🔼 go higher! (${t2(GAME.tries)} so far)`);
+    } else {
+      botReply(`${g}? too high 🔽 go lower! (${t2(GAME.tries)} so far)`);
+    }
+    return true;
+  }
+  if (GAME.type === 'rps') {
+    const you = lower.includes('rock') ? 'rock' : lower.includes('paper') ? 'paper' : lower.includes('scissor') ? 'scissors' : '';
+    if (!you) { botReply("type rock, paper or scissors ✊✋✌️ (or 'quit')"); return true; }
+    const opts = ['rock','paper','scissors'];
+    const orb = opts[Math.floor(Math.random()*3)];
+    const emoji = { rock:'✊', paper:'✋', scissors:'✌️' };
+    let line;
+    if (you === orb) line = `tie! we both threw ${emoji[you]}`;
+    else if ((you==='rock'&&orb==='scissors') || (you==='paper'&&orb==='rock') || (you==='scissors'&&orb==='paper')) {
+      GAME.wins++; line = `${emoji[you]} vs ${emoji[orb]} — you win! 💥`;
+    } else {
+      GAME.you++; line = `${emoji[you]} vs ${emoji[orb]} — i win 😈`;
+    }
+    GAME.rounds++;
+    if (GAME.wins >= 3 || GAME.you >= 3) {
+      const w = GAME.wins, l = GAME.you; GAME = null;
+      botReply(`${line}\nfinal ${w}–${l} — ` + (w>l ? "YOU WIN 🏆🎉" : "i win 😈 rematch?"));
+    } else {
+      botReply(`${line}\nscore ${GAME.wins}–${GAME.you} — next move?`);
+    }
+    return true;
+  }
+  if (GAME.type === 'math') {
+    const m = lower.match(/-?\d+/);
+    if (!m) { botReply("just type the number 😄 (or 'quit')"); return true; }
+    if (+m[0] === GAME.ans) {
+      GAME = null;
+      botReply(pick(["correct! 🎉 your brain is warming up ☀️", "nailed it! ✅ sharp!", "yes! 🧠⚡ next level anytime — say 'play a game'"]));
+    } else {
+      const ans = GAME.ans;
+      botReply(`nope — ${GAME.q} = ${ans}. try another? say 'math' 🧮`);
+      nextMath();
+    }
+    return true;
+  }
+  return false;
+}
+const t2 = n => n + (n===1 ? ' try' : ' tries');
+
+const GAME_START_RE = /^(?:i (?:want|would like) to )?lets? play(?: (?:a|some)(?: mini)? games?)?$|^(?:i (?:want|would like) to )?play(?: (?:a|some|another))? (?:mini )?games?|^(?:give me|start|how about)(?: a| some| another)?(?: mini)? games?|guess (?:the )?number|number guessing|rock(?: |\-)paper(?: |\-)scissors|\brps\b|math(?:s)? (?:quiz|game)|quick math/i;
+
 function think(userText) {
   const q = userText.trim();
   const lower = q.toLowerCase();
 
+  // MINI GAMES — active game eats every message first (upgrade #12)
+  if (gameMove(q, lower)) return;
+  if (GAME_START_RE.test(lower)) {
+    if (/guess|number/.test(lower) && !/rock|scissor/.test(lower)) startGame('guess');
+    else if (/rock|scissor|rps/.test(lower)) startGame('rps');
+    else if (/math/.test(lower)) startGame('math');
+    else startGame('menu');
+    return;
+  }
+
   // exact-ish greeting / normal chat rules first
   for (const r of RULES) {
+    if (r.greet && r.re.test(lower)) {
+      const m = lower.match(/\bgood (morning|afternoon|evening|night)\b/i);
+      botReply(greetReply(m ? m[1].toLowerCase() : null));
+      return;
+    }
     if (r.nameCapture) {
       const m = lower.match(r.re);
       if (m && saveName(m[1])) {
@@ -743,6 +889,7 @@ function botReply(text) {
   setTimeout(() => {
     t.remove();
     addMsg(text, 'bot');
+    speak(text); // upgrade #11: voice replies
   }, delay);
 }
 
@@ -768,10 +915,46 @@ function setDad(on) {
 try { setDad(localStorage.getItem('orb_dadmode') === '1'); } catch(e) { setDad(false); }
 dadBtn.addEventListener('click', () => setDad(!document.body.classList.contains('dadmode')));
 
-/* opening line — uses the stored name if we have one */
+/* opening line — time-aware (upgrade #10) */
 window.addEventListener('load', () => setTimeout(() => {
-  botReply(USER_NAME ? `hey hello ${USER_NAME} 👋` : "hey hello 👋");
+  botReply(greetReply(null));
 }, 500));
+
+/* ============ UPGRADE #11: VOICE REPLIES (browser TTS, offline) ============ */
+let VOICE_ON = false;
+try { VOICE_ON = localStorage.getItem('orb_voice') === '1'; } catch(e) {}
+
+function speak(text) {
+  if (!VOICE_ON || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const clean = String(text)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, ' ')
+      .replace(/→/g, ' then ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean) return;
+    const u = new SpeechSynthesisUtterance(clean);
+    u.rate = 1.02; u.pitch = 1.05;
+    speechSynthesis.speak(u);
+  } catch(e) {}
+}
+
+const voiceBtn = document.getElementById('voiceBtn');
+function setVoice(on) {
+  VOICE_ON = !!on;
+  voiceBtn.classList.toggle('on', VOICE_ON);
+  voiceBtn.textContent = VOICE_ON ? '🔊' : '🔇';
+  voiceBtn.title = VOICE_ON ? "Voice replies ON — click to mute" : "Voice replies OFF — click to hear me";
+  try { localStorage.setItem('orb_voice', VOICE_ON ? '1' : '0'); } catch(e) {}
+  if (!VOICE_ON && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch(e) {} }
+}
+try { setVoice(VOICE_ON); } catch(e) { setVoice(false); }
+voiceBtn.addEventListener('click', () => {
+  setVoice(!VOICE_ON);
+  if (VOICE_ON) speak(USER_NAME ? `voice on. hello ${USER_NAME}!` : 'voice on. hello!');
+});
+
 </script>
 </body>
 </html>
