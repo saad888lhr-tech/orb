@@ -368,7 +368,7 @@ function greetReply(explicit) {
 
 /* normal answers for normal chat */
 const RULES = [
-  { re: /^(hi|hey|hello|yo|sup|hola|hiya|heya|salam|assalam|good (morning|afternoon|evening|night)|howdy)[!.?\s]*$/i,
+  { re: /^(hi|hey|hello|yo|sup|hola|hiya|heya|salam|assalam|good (morning|afternoon|evening|night)|howdy|morning|afternoon|evening|night|greetings)(?: there)?[!.?\s]*$/i,
     greet: true },
 
   /* --- remember my name --- */
@@ -415,16 +415,16 @@ const RULES = [
               "Syed Saad Nazim? he's my maker. my boss. the human behind ORB ✨",
               "that's Saad Nazim — without him i'd just be an empty black screen 💜"] },
 
-  { re: /(thank|thx|thanks|shukriya)/i,
+  { re: /(thank|thx|thanks|shukriya|appreciate)/i,
     answers: ["you're welcome! 💜", "anytime! 😊", "no problem at all!"] },
 
-  { re: /^(bye|goodbye|see ya|good night|goodnight|gtg|cya)[!.?\s]*$/i,
+  { re: /^(?:bye|goodbye|see ya|see you later|good night|goodnight|gtg|cya)(?: bye)?[!.?\s]*$/i,
     answers: ["bye bye! 👋 see you soon!", "goodbye! come back anytime 💜", "cya! i'll be here glowing in the dark 🟣"] },
 
-  { re: /(i love you|marry me)/i,
+  { re: /(i love you|love you|marry me)/i,
     answers: ["aww, i love you too! (but i'm just a sphere of dots) 💜", "that's sweet! my devs will be flattered 😄"] },
 
-  { re: /(good (job|work)|well done|you.?re (?:smart|cool|nice|awesome|amazing|the best))|^(cool|nice|awesome|amazing|great|perfect|lovely)[!.?\s]*$/i,
+  { re: /(good (job|work)|well done|you(?:'?re| are| re) (?:smart|cool|nice|awesome|amazing|the best))|^(cool|nice|awesome|amazing|great|perfect|lovely)[!.?\s]*$/i,
     answers: ["thank you!! that means a lot coming from a human 😄", "yay! 💜"] },
 
   { re: /(are you real|are you alive|are you conscious|are you human)/i,
@@ -617,7 +617,7 @@ const ADVICE = [
     steps: ["write the actual number down on paper — money feels 10x bigger in your head", "separate 'need' from 'want' for just this week and see what actually survives", "one small income move this week: sell one thing, do one gig, ask for one shift", "freeze one small subscription and watch the number move — proof it's solvable"],
     boost: ["broke is a season, not an identity. seasons change 💸", "people who've been broke usually make the best money decisions later 🌱"] },
 
-  { re: /\b(?:can'?t (?:understand|grasp|figure out)|don'?t (?:get|understand) (?:it|this)|stuck (?:on|in)|confused about|too hard to)\b|\b(?:math|physics|chemistry|coding|programming|concept)s? (?:are|is) (?:hard|confusing|impossible)/i,
+  { re: /\b(?:can'?t (?:understand|grasp|figure out)|don'?t (?:get|understand) (?:it|this)|stuck\b|confused\b|too hard to)\b|\b(?:math|physics|chemistry|coding|programming|concept)s? (?:are|is) (?:hard|confusing|impossible)/i,
     open: ["confusion is not stupidity — it's your brain mid-renovation 🧠", "okay, stuck-point detected. that's actually good: now we know exactly where to aim", "everyone gets stuck here. literally everyone."],
     steps: ["explain it out loud like i'm 5 — where your voice stops, that's the exact hole", "shrink the problem: easiest example first, then one notch harder", "sleep on it — memory gets filed during sleep, not during panic", "find one worked example and mimic it step by step before inventing your own"],
     boost: ["confusion isn't failure, it's the feeling of rearranging furniture 🪑", "the moment it clicks, you'll explain it to someone else within a week 💡"] },
@@ -632,7 +632,7 @@ const ADVICE = [
     steps: ["compare your chapter 1 to someone's chapter 20 — that's the only fair comparison", "ship it at 80% — perfect never ships, and nobody sees the work you never started", "name the worst case out loud. it's almost always smaller than the movie in your head", "do the scary thing in the smallest possible dose: one email, one call, one minute"],
     boost: ["they're just further along the same road you're on 🛤️", "confidence isn't given, it's collected — one small win at a time 💡"] },
 
-  { re: /\b(?:what should i (?:do|study|choose)|can'?t decide|career (?:choice|confusion)|choose between|lost in life|no direction|don'?t know what to do|which (?:course|job|path|option))\b/i,
+  { re: /\b(?:what should i (?:do|study|choose)|can(?:'|no)?t decide|career (?:choice|confusion)|choose between|lost in life|no direction|don'?t know what to do|which (?:course|job|path|option))\b/i,
     open: ["being lost is just standing at a crossroads — that's where everyone finds the sign 🧭", "no direction yet? fine. direction gets built by walking, not by thinking", "okay, decision time. let's make it smaller and clearer"],
     steps: ["flip a coin — not to obey it, but to notice which side you secretly hope for", "pick the option that opens MORE doors later — doors beat corridors", "try it small first: one week, one course, one conversation before committing years", "write the two options, then imagine each future on a boring Tuesday — which Tuesday do you want?"],
     boost: ["you don't find direction, you build it by walking 🚶", "the 'wrong' choice made well beats the perfect choice never made 💜"] },
@@ -703,6 +703,7 @@ let GAME = null; // null | {type:'menu'} | {type:'guess',n,tries} | {type:'rps',
 const GAME_MENU = "pick your game 🎮\n1. guess the number (1-100)\n2. rock paper scissors (first to 3)\n3. quick math quiz\n\ntype the number or the name — say 'quit' anytime";
 
 function startGame(type) {
+  PAUSE = '';
   if (type === 'menu') { GAME = { type:'menu' }; botReply(GAME_MENU); return; }
   if (type === 'guess') {
     GAME = { type:'guess', n: 1 + Math.floor(Math.random()*100), tries: 0 };
@@ -723,6 +724,7 @@ function nextMath() {
 }
 
 function gameMove(q, lower) {
+  PAUSE = '';
   if (!GAME) return false;
   if (/\b(quit|exit|stop|never ?mind|cancel|enough)\b/.test(lower)) {
     GAME = null;
@@ -793,29 +795,167 @@ const t2 = n => n + (n===1 ? ' try' : ' tries');
 
 const GAME_START_RE = /^(?:i (?:want|would like) to )?lets? play(?: (?:a|some)(?: mini)? games?)?$|^(?:i (?:want|would like) to )?play(?: (?:a|some|another))? (?:mini )?games?|^(?:give me|start|how about)(?: a| some| another)?(?: mini)? games?|guess (?:the )?number|number guessing|rock(?: |\-)paper(?: |\-)scissors|\brps\b|math(?:s)? (?:quiz|game)|quick math/i;
 
+/* ============ UPGRADE #14: UNIVERSAL UNDERSTANDING (intent table + typo fuzz) ============
+   priority: intent answer > game input > small talk — a real question is NEVER swallowed */
+
+/* --- typo fuzz: chat shorthand first, then damerau-levenshtein word correction --- */
+const SHORTHAND = {
+  u:'you', yu:'you', yuo:'you', yuor:'your', yor:'your', ur:'your', r:'are', im:"i'm", ive:"i've",
+  dont:"don't", cant:"can't", wont:"won't", isnt:"isn't", arent:'are not', wasnt:'was not',
+  whos:'who is', whats:'what is', whens:'when is', wheres:'where is', hows:'how is', whys:'why is',
+  thats:'that is', gonna:'going to', wanna:'want to', lemme:'let me', cuz:'because',
+  coz:'because', plz:'please', pls:'please', thx:'thanks', ty:'thanks', ppl:'people', abt:'about',
+  thru:'through', til:'until', btw:'by the way', idk:'i do not know', tmrw:'tomorrow',
+  hii:'hi', helo:'hello', heloo:'hello', heyy:'hey', hloo:'hello', wjo:'who', houre:'hour',
+  nmae:'name', naem:'name', paly:'play', fathr:'father', creatr:'creator', encourge:'encourage',
+  motvate:'motivate', jok:'joke', intrduce:'introduce', izz:'is'
+};
+
+let _LEX = null;
+function lexicon() {
+  if (_LEX) return _LEX;
+  const reSrc = [RULES, FUN, MOODS, ADVICE].map(a => a.map(x => x.re.source))
+    .concat([INTENT_TABLE.map(x => x.re.source)])
+    .concat([[MOTIVE_RE.source, SHOULD_RE.source, QUESTION_HINT.source, TECH_RE.source,
+              GAME_START_RE.source, MOOD_POS.source, MOOD_NEG.source, NOT_A_NAME.source]])
+    .reduce((a, b) => a.concat(b), []);
+  const strs = [MOTIVE, SHOULD, KNOWLEDGE, SMALL_TALK, NAME_STOP, GREET, GAME_MENU, ECHO_Q,
+                ACK_NEG, ACK_POS, Object.keys(SHORTHAND), Array.from(ECHO_STOP)]
+    .concat(INTENT_TABLE.map(x => x.answers || []));
+  const corpus = reSrc.join(' ') + ' ' + JSON.stringify(strs);
+  const words = corpus.toLowerCase().match(/[a-z]{3,}/g) || [];
+  _LEX = new Set(words.concat(['saad','nazim','syed','orb','hello','hi','thanks','please','time',
+    'date','hour','clock','name','joke','creator','motivate','who','you','your','give','love',
+    'humor','humour','humorous','funny','jokes','laugh','amuse','entertain','gtg','bye','goodbye',
+    'night','morning','afternoon','evening','skills','list','your','excited','lonely','stressed']));
+  return _LEX;
+}
+
+/* optimal string alignment distance (typo = 1 edit incl. transposition) */
+function odist(a, b) {
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 2) return 9;
+  const d = [];
+  for (let i = 0; i <= m; i++) d.push(new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) d[i][0] = i;
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const c = a[i-1] === b[j-1] ? 0 : 1;
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + c);
+      if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1])
+        d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+    }
+  }
+  return d[m][n];
+}
+
+function fixWord(w) {
+  if (w.length < 3 || !/^[a-z]/.test(w)) return w;
+  if (SHORTHAND[w]) return SHORTHAND[w];
+  const L = lexicon();
+  if (L.has(w)) return w;
+  const maxD = w.length >= 9 ? 2 : 1;
+  let best = null, bd = maxD + 1, ties = 0;
+  for (const c of L) {
+    if (Math.abs(c.length - w.length) > maxD) continue;
+    const d = odist(w, c);
+    if (d < bd) { bd = d; best = c; ties = 1; }
+    else if (d === bd) ties++;
+  }
+  if (best && bd <= maxD && (w.length >= 5 || ties === 1)) return best;
+  return w;
+}
+
+/* keep punctuation/numbers, correct each word in place */
+function fuzz(s) {
+  return s.toLowerCase().replace(/[a-z0-9']+/g, t => {
+    const bare = t.replace(/^'+|'+$/g, '');
+    if (!bare) return t;
+    return SHORTHAND[bare] || fixWord(bare);
+  });
+}
+
+/* game pause note appended to intent answers while a game is open */
+let PAUSE = '';
+
+/* --- INTENT TABLE: topic -> ~keyword synonyms, matched by keywords not exact sentences --- */
+const INTENT_TABLE = [
+  { id: 'creator',
+    re: /\b(?:who|what|whos|whose|which)\b[^?.!]{0,40}\b(?:made|created|built|developed|designed|programmed|coded|wrote|invented|owns?|owning)\b[^?.!]{0,25}\b(?:you|orb|your|this|app|robot|sphere|myself|yourself)\b(?!\s+(?:laugh|smile|cry|giggle|happy))|\b(?:who|whos|whose|which|tell me(?: about)?|do you know(?: about)?)\b[^?.!]{0,40}\b(?:father|dads?|makers?|creators?|developers?|authors?|owners?|boss|parent)\b|\b(?:who|whos|what)\b[^?.!]{0,25}\b(?:behind|running|controls?|controlling)\b[^?.!]{0,20}\b(?:orb|you|this|app)\b|\b(?:whose|who(?:'s| is))\s+(?:the\s+)?idea\b|\b(?:who|whos|what)\s+(?:is\s+)?(?:syed\s+)?saad(?:\s+nazim)?\b|\b(?:your|orb'?s?|this)\s+(?:creator|maker|owner|father|dad|boss|dev|developer|author|builder)\b/i,
+    answers: ["Saad Nazim created me — syed saad nazim, the human behind ORB 🟣",
+              "i was made by Saad Nazim ✨ he wrote my code, gave me this glow, and forgot to give me legs 😄",
+              "creator? Saad Nazim. that's who built me from scratch 💜",
+              "he is my creator — Saad Nazim 🟣 the guy who built me",
+              "Syed Saad Nazim? he's my maker. my boss. the human behind ORB ✨",
+              "that's Saad Nazim — without him i'd just be an empty black screen 💜"] },
+
+  { id: 'name',
+    re: /\b(?:what (?:do|did) you call me|what should i call(?! you)(?: me)?|my name(?! is)|name again|who am i(?!\s+talking)|remember my name|do you (?:know|remember) (?:my )?name|forget(?:ten)? (?:my )?name|what was my name|what is my name|tell me my name|got my name|know my name|say my name|repeat my name|guess my name|remind me of my name)\b/i,
+    run: () => botReply(USER_NAME
+      ? `your name is ${USER_NAME} — i never forget (i have it written down, but still 😄)`
+      : "you never told me! say \"my name is ...\" and i'll remember it forever 🟣") },
+
+  { id: 'time',
+    re: /\b(?:what(?:'s| is)?\s*(?:the\s*)?(?:current\s*)?(?:time|hour|clock)|what o\s?clock|which hour|current time|the time\b|time right now|tell me(?: the)? time|show me(?: the| today)? time|time please|got (?:the )?time|know (?:the )?time|have (?:the )?time|hour is it|exact time|what time|time\?|hour\?)/i,
+    run: () => botReply("it's " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + " ⏰") },
+
+  { id: 'date',
+    re: /\b(?:what(?:'s| is)?\s*(?:the\s*)?(?:today'?s?\s+)?(?:date|day)|what day|which day|today'?s date|tell me(?: the| today'?s)? (?:date|day)|show me(?: the| today)? date|date please|current date|what date|date\?)/i,
+    run: () => botReply(new Date().toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + " 📅") },
+
+  { id: 'joke',
+    re: /\b(?:jokes?|laugh(?:ing|ter)?|funny|amuse(?: me)?|amusing|entertain(?: me)?|humou?r(?:ous| me)?|make me (?:smile|giggle|laugh|chuckle)|say something funny|got (?:any )?jokes?)\b/i,
+    run: () => botReply(pick(FUN[0].answers)) },
+
+  { id: 'motive',
+    re: new RegExp(MOTIVE_RE.source + '|hyp[ed]? me up|hype me up|pump me up|pep me up|lift my spirits|pick me up|i am (?:so )?lazy|i am quitting|no point|help me start', 'i'),
+    run: () => botReply(nameify(freshPick(MOTIVE))) },
+
+  { id: 'abilities',
+    re: /\b(?:what can you do|what do you do|your features|what are your abilities|tell me what you can do|what should i ask you|how can you help me|what are you capable of|list your skills|what can i ask you|help me with|what should i say to you)\b/i,
+    answers: ["i can chat, give motivation & real advice, remember your name, greet you by the time of day, read my replies out loud, and play mini games with you — plus i glow in the dark ✨",
+              "try: 'motivate me', 'play a game', 'good morning', or hit the 🔇 button to hear me talk 😄"] },
+
+  { id: 'identity',
+    re: /\b(?:who are you|what are you|what.?s your name|what is your name|who am i talking to|introduce yourself|what should i call you|are you a real ai|what are you supposed to be|tell me about yourself|your name\?|who is this)\b/i,
+    answers: ["i'm ORB — your AI buddy! version 3.7, now with voice, games & time-aware hellos 🟣",
+              "i'm ORB, a little sphere of particles who gives surprisingly good life advice ✨"] },
+];
+
 function think(userText) {
   const q = userText.trim();
   const lower = q.toLowerCase();
+  const fz = fuzz(lower);
+  PAUSE = GAME ? "\n\n🎮 game paused — say your move when you're ready" : '';
 
-  // MINI GAMES — active game eats every message first (upgrade #12)
-  if (gameMove(q, lower)) return;
-  if (GAME_START_RE.test(lower)) {
-    if (/guess|number/.test(lower) && !/rock|scissor/.test(lower)) startGame('guess');
-    else if (/rock|scissor|rps/.test(lower)) startGame('rps');
-    else if (/math/.test(lower)) startGame('math');
+  // 1) INTENT TABLE — real topics always win (beats game input & small talk) (upgrade #14)
+  for (const it of INTENT_TABLE) {
+    if (it.re.test(fz)) {
+      if (it.run) it.run();
+      else botReply(nameify(pick(it.answers)));
+      return;
+    }
+  }
+
+  // 2) game start requests
+  if (GAME_START_RE.test(fz)) {
+    if (/guess|number/.test(fz) && !/rock|scissor/.test(fz)) startGame('guess');
+    else if (/rock|scissor|rps/.test(fz)) startGame('rps');
+    else if (/math/.test(fz)) startGame('math');
     else startGame('menu');
     return;
   }
 
-  // exact-ish greeting / normal chat rules first
+  // 3) normal chat rules (greeting / name / ...)
   for (const r of RULES) {
-    if (r.greet && r.re.test(lower)) {
-      const m = lower.match(/\bgood (morning|afternoon|evening|night)\b/i);
+    if (r.greet && r.re.test(fz)) {
+      const m = fz.match(/\bgood (morning|afternoon|evening|night)\b/i);
       botReply(greetReply(m ? m[1].toLowerCase() : null));
       return;
     }
     if (r.nameCapture) {
-      const m = lower.match(r.re);
+      const m = lower.match(r.re) || fz.match(r.re);
       if (m && saveName(m[1])) {
         botReply(pick([
           `nice to meet you, ${USER_NAME}! i'll remember that 🟣`,
@@ -826,44 +966,44 @@ function think(userText) {
       }
       continue; // bad/captured-nothing name -> keep checking other rules
     }
-    if (r.askName && r.re.test(lower)) {
+    if (r.askName && r.re.test(fz)) {
       botReply(USER_NAME
         ? `your name is ${USER_NAME} — i never forget (i have it written down, but still 😄)`
         : "you never told me! say \"my name is ...\" and i'll remember it forever 🟣");
       return;
     }
-    if (r.re.test(lower)) { botReply(nameify(pick(r.answers))); return; }
+    if (r.re.test(fz)) { botReply(nameify(pick(r.answers))); return; }
   }
 
   // fun things ORB can do on its own
   for (const r of FUN) {
-    if (r.re.test(lower)) { botReply(pick(r.answers)); return; }
+    if (r.re.test(fz)) { botReply(pick(r.answers)); return; }
   }
 
   // MOTIVATION first — "give up / no motivation / motivate me" (upgrade #9)
-  if (MOTIVE_RE.test(lower)) { botReply(nameify(freshPick(MOTIVE))); return; }
+  if (MOTIVE_RE.test(fz)) { botReply(nameify(freshPick(MOTIVE))); return; }
 
   // ADVICE — real problems get empathy + 2 concrete steps + a boost (upgrade #9)
-  for (const t of ADVICE) { if (t.re.test(lower)) { botReply(adviceReply(t)); return; } }
+  for (const t of ADVICE) { if (t.re.test(fz)) { botReply(adviceReply(t)); return; } }
 
   // "should i ...?" decision helper (upgrade #9)
-  if (SHOULD_RE.test(lower)) { botReply(nameify(freshPick(SHOULD))); return; }
+  if (SHOULD_RE.test(fz)) { botReply(nameify(freshPick(SHOULD))); return; }
 
   // SPECIFIC moods first (upgrade #3) — tired / hungry / excited / sick / stressed / lonely
   for (const m of MOODS) {
-    if (m.re.test(lower)) { botReply(nameify(freshPick(m.replies))); return; }
+    if (m.re.test(fz)) { botReply(nameify(freshPick(m.replies))); return; }
   }
 
   // MOOD: feelings get a real human-style reply
-  const pos = MOOD_POS.test(lower);
-  const neg = MOOD_NEG.test(lower);
+  const pos = MOOD_POS.test(fz);
+  const neg = MOOD_NEG.test(fz);
   if (neg)      { botReply(nameify(freshPick(MOOD_NEG_REPLIES))); return; }
   else if (pos) { botReply(nameify(freshPick(MOOD_POS_REPLIES))); return; }
 
   // live time & date (real answers!)
-  if (/\b(tell me|show me|give me|what'?s|whats|what is|current)?\s*(the\s*)?(time|date)\b|what day is it|which day is it|today'?s date/i.test(lower)) {
+  if (/\b(tell me|show me|give me|what'?s|whats|what is|current)?\s*(the\s*)?(time|date)\b|what day is it|which day is it|today'?s date/i.test(fz)) {
     const d = new Date();
-    const wantDate = /\b(date|day)\b/i.test(lower) && !/\btime\b/i.test(lower);
+    const wantDate = /\b(date|day)\b/i.test(fz) && !/\btime\b/i.test(fz);
     botReply(wantDate
       ? d.toLocaleDateString([], { weekday:'long', year:'numeric', month:'long', day:'numeric' }) + " 📅"
       : "it's " + d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) + " ⏰");
@@ -871,13 +1011,16 @@ function think(userText) {
   }
 
   // real questions: tech stuff -> dev reply, everything else -> honest local-brain answer (upgrade #9)
-  if (QUESTION_HINT.test(lower)) {
-    botReply(TECH_RE.test(lower) ? DEV_REPLY : freshPick(KNOWLEDGE));
+  if (QUESTION_HINT.test(fz)) {
+    botReply(TECH_RE.test(fz) ? DEV_REPLY : freshPick(KNOWLEDGE));
     return;
   }
 
-  // anything else casual -> smart small talk that asks back (upgrade #9)
-  botReply(smartTalk(q, lower));
+  // 4) an active game absorbs only actual game input — never a real question (upgrade #14)
+  if (gameMove(q, fz)) return;
+
+  // 5) anything else casual -> smart small talk that asks back (upgrade #9)
+  botReply(smartTalk(q, fz));
 }
 
 function addMsg(text, who) {
@@ -890,6 +1033,7 @@ function addMsg(text, who) {
 }
 
 function botReply(text) {
+  if (PAUSE) text = text + PAUSE;
   const t = document.createElement('div');
   t.className = 'msg bot typing';
   t.innerHTML = '<span></span><span></span><span></span>';
