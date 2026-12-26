@@ -380,7 +380,7 @@
       ctx.strokeStyle = 'rgba(255,255,255,1)';
       ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.arc(cx, cy, eyeR + 9, 0, Math.PI * 2);
+      ctx.arc(cx, cy, GLASSES_R, 0, Math.PI * 2);
       ctx.stroke();
       // inner rim line for depth
       ctx.strokeStyle = 'rgba(255,255,255,0.4)';
@@ -391,20 +391,29 @@
     }
   }
 
-  function drawGlassesBridge(leftX, rightX, y) {
-    // bridge connecting the two glasses frames
+  const GLASSES_R = 37;   // outer radius of glasses frame (eyeR 26 + frame 11)
+
+  function drawGlassesBridge(lx, rx, y) {
+    // bridge from outer edge of left glasses to outer edge of right glasses
+    const from = lx + GLASSES_R;
+    const to   = rx - GLASSES_R;
+    if (to <= from) return;   // eyes too close, skip bridge
     ctx.strokeStyle = 'rgba(255,255,255,1)';
     ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(leftX + 26 + 10, y);
-    ctx.lineTo(rightX - 26 - 10, y);
+    ctx.moveTo(from, y);
+    ctx.lineTo(to, y);
     ctx.stroke();
+    // nose pads
+    ctx.fillStyle = 'rgba(255,255,255,1)';
+    ctx.beginPath(); ctx.arc(from, y, 3, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(to, y, 3, 0, Math.PI*2); ctx.fill();
   }
 
   function drawEyesAndGlasses() {
     // eyes sit on the front of the sphere, slightly above center
     const ex = CX, ey = CY - R * 0.18;
-    const spacing = R * 0.30;
+    const spacing = R * 0.42;
     const lx = ex - spacing, rx = ex + spacing;
     drawEye(lx, ey, orbMouseX, orbMouseY, isTyping);
     drawEye(rx, ey, orbMouseX, orbMouseY, isTyping);
