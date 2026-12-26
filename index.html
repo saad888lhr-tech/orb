@@ -43,12 +43,7 @@
     --border:#3a2618; --panel:#1a120c; --input-bg:#120c08;
     --glow1:rgba(255,150,60,.28); --glow2:rgba(220,80,40,.12);
   }
-  body[data-theme="winter"] {
-    --accent:#d6efff; --accent-rgb:214,239,255;
-    --grad1:#1e3a8a; --grad2:#3b82f6; --g2-rgb:59,130,246;
-    --border:#1f3350; --panel:#0b1524; --input-bg:#08111e;
-    --glow1:rgba(200,232,255,.36); --glow2:rgba(120,180,255,.16);
-  }
+
   /* ===== WINTER SNOW LAYER ===== */
   #snowCanvas {
     position:fixed; inset:0; width:100%; height:100%;
@@ -1653,6 +1648,15 @@ function snowTargets() {
     list.push({ id, el, kind, r, pile: snowPiles[id] || 0 });
   };
   add('orb', orbWrapEl, 'orb');
+  // chat messages — snow piles on every bubble
+  try {
+    const msgs = chat.querySelectorAll('.msg');
+    for (let i = 0; i < msgs.length; i++) {
+      const m = msgs[i];
+      const uid = 'msg-' + i;
+      add(uid, m, 'rect');
+    }
+  } catch(e) {}
   add('ask', ask, 'rect');
   add('send', send, 'pill');
   add('dad', document.getElementById('dadBtn'), 'pill');
@@ -1867,8 +1871,8 @@ function stopSnow() {
 }
 
 /* ============ ITEM #7: APP THEME — colors follow the orb ============ */
-const THEMES = ['pink','violet','blue','green','orange','winter'];
-const THEME_EMOJI = { pink:'🌸', violet:'💜', blue:'💙', green:'💚', orange:'🧡', winter:'❄️' };
+const THEMES = ['pink','violet','blue','green','orange'];
+const THEME_EMOJI = { pink:'🌸', violet:'💜', blue:'💙', green:'💚', orange:'🧡' };
 let THEME = 'pink';
 try { THEME = localStorage.getItem('orb_theme') || 'pink'; } catch(e) {}
 function setTheme(t) {
