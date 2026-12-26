@@ -1615,10 +1615,16 @@ let snowMouseMoveT = -1e9;
 const flakes = [], clumps = [], snowPiles = {};
 const snowMouse = { x: -999, y: -999 };
 
-window.addEventListener('mousemove', e => {
-  snowMouse.x = e.clientX; snowMouse.y = e.clientY;
-  snowMouseMoveT = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-});
+function updateSnowMouse(x, y, t) {
+  snowMouse.x = x; snowMouse.y = y; snowMouseMoveT = t || (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+}
+window.addEventListener('mousemove', e => { updateSnowMouse(e.clientX, e.clientY); });
+window.addEventListener('touchmove', e => {
+  if (e.touches && e.touches[0]) updateSnowMouse(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+window.addEventListener('touchstart', e => {
+  if (e.touches && e.touches[0]) updateSnowMouse(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
 
 function snowResize() {
   const W = window.innerWidth || 0, H = window.innerHeight || 0;
