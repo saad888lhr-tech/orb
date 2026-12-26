@@ -6,6 +6,44 @@
 <title>ORB — AI Buddy</title>
 <link rel="icon" type="image/png" href="orb-icon.png">
 <style>
+  /* ===== ITEM #7: APP THEME — colors follow the orb (pink default) ===== */
+  :root {
+    --accent:#ff5fae;
+    --accent-rgb:255,95,174;
+    --grad1:#7a2f9e;
+    --grad2:#c93b8f;
+    --g2-rgb:201,59,143;
+    --border:#2a2140;
+    --panel:#101018;
+    --input-bg:#0d0d14;
+    --glow1:rgba(255,80,170,.25);
+    --glow2:rgba(120,60,255,.10);
+  }
+  body[data-theme="violet"] {
+    --accent:#b388ff; --accent-rgb:179,136,255;
+    --grad1:#4527a0; --grad2:#7c4dff; --g2-rgb:124,77,255;
+    --border:#2b2148; --panel:#120f1e; --input-bg:#0e0c18;
+    --glow1:rgba(150,100,255,.28); --glow2:rgba(80,60,200,.12);
+  }
+  body[data-theme="blue"] {
+    --accent:#5ec8ff; --accent-rgb:94,200,255;
+    --grad1:#0d47a1; --grad2:#1e88e5; --g2-rgb:30,136,229;
+    --border:#1b2c44; --panel:#0c1420; --input-bg:#091018;
+    --glow1:rgba(70,170,255,.28); --glow2:rgba(40,100,220,.12);
+  }
+  body[data-theme="green"] {
+    --accent:#4ff0b0; --accent-rgb:79,240,176;
+    --grad1:#00695c; --grad2:#00bf7d; --g2-rgb:0,191,125;
+    --border:#173a30; --panel:#0b1a15; --input-bg:#08130f;
+    --glow1:rgba(60,230,160,.25); --glow2:rgba(20,150,120,.10);
+  }
+  body[data-theme="orange"] {
+    --accent:#ffb057; --accent-rgb:255,176,87;
+    --grad1:#8a3a00; --grad2:#f0641e; --g2-rgb:240,100,30;
+    --border:#3a2618; --panel:#1a120c; --input-bg:#120c08;
+    --glow1:rgba(255,150,60,.28); --glow2:rgba(220,80,40,.12);
+  }
+
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { height:100%; }
   body {
@@ -26,9 +64,10 @@
   .orb-glow {
     position:absolute; inset:-18px;
     border-radius:50%;
-    background:radial-gradient(circle, rgba(255,80,170,.25) 0%, rgba(120,60,255,.10) 45%, transparent 70%);
+    background:radial-gradient(circle, var(--glow1) 0%, var(--glow2) 45%, transparent 70%);
     animation:pulse 4s ease-in-out infinite;
     pointer-events:none;
+    transition:opacity .6s, filter .6s;
   }
   @keyframes pulse {
     0%,100% { transform:scale(1); opacity:.7; }
@@ -41,6 +80,7 @@
     object-fit:cover;
     display:none;            /* shown only if orb.png exists */
     animation:spin 60s linear infinite;
+    transition:filter .6s;
   }
   @keyframes spin { to { transform:rotate(360deg); } }
   #orbCanvas {
@@ -55,10 +95,29 @@
     font-size:13px;
     letter-spacing:6px;
     text-transform:uppercase;
-    color:#ff5fae;
-    text-shadow:0 0 12px rgba(255,95,174,.6);
+    color:var(--accent);
+    text-shadow:0 0 12px rgba(var(--accent-rgb),.6);
     flex-shrink:0;
   }
+
+  /* ===== ITEM #8: ORB REACTS — glow follows chat mood ===== */
+  #orbCanvas { transition:filter .6s; }
+  #orbWrap.mood-happy .orb-glow {
+    background:radial-gradient(circle, rgba(255,212,90,.42) 0%, rgba(255,120,60,.16) 45%, transparent 72%);
+    animation:pulse 1.8s ease-in-out infinite; opacity:1; filter:brightness(1.15);
+  }
+  #orbWrap.mood-happy #orbImg, #orbWrap.mood-happy #orbCanvas { filter:brightness(1.16) saturate(1.25); }
+  #orbWrap.mood-sad .orb-glow {
+    background:radial-gradient(circle, rgba(70,110,255,.30) 0%, rgba(40,60,160,.12) 45%, transparent 72%);
+    animation:pulse 7s ease-in-out infinite; opacity:.65; filter:brightness(.8) saturate(.7);
+  }
+  #orbWrap.mood-sad #orbImg, #orbWrap.mood-sad #orbCanvas { filter:brightness(.72) saturate(.55) hue-rotate(-8deg); }
+  @keyframes gamepulse { 0%,100% { transform:scale(1); opacity:.75; } 50% { transform:scale(1.12); opacity:1; } }
+  #orbWrap.mood-game .orb-glow {
+    background:radial-gradient(circle, rgba(140,255,160,.32) 0%, rgba(90,120,255,.16) 45%, transparent 72%);
+    animation:gamepulse .8s ease-in-out infinite; opacity:1;
+  }
+  #orbWrap.mood-game #orbImg, #orbWrap.mood-game #orbCanvas { filter:brightness(1.1) saturate(1.15); }
 
   /* ===== CHAT ===== */
   #chat {
@@ -88,21 +147,21 @@
 
   .msg.bot {
     align-self:flex-start;
-    background:#101018;
-    border:1px solid #2a2140;
+    background:var(--panel);
+    border:1px solid var(--border);
     border-bottom-left-radius:4px;
-    box-shadow:0 0 18px rgba(255,95,174,.08);
+    box-shadow:0 0 18px rgba(var(--accent-rgb),.08);
   }
   .msg.user {
     align-self:flex-end;
-    background:linear-gradient(135deg,#7a2f9e,#c93b8f);
+    background:linear-gradient(135deg,var(--grad1),var(--grad2));
     border-bottom-right-radius:4px;
   }
 
   .typing { display:flex; gap:5px; padding:14px 16px; align-items:center; }
   .typing span {
     width:7px; height:7px; border-radius:50%;
-    background:#ff5fae;
+    background:var(--accent);
     animation:bounce 1.2s infinite;
   }
   .typing span:nth-child(2){ animation-delay:.2s; }
@@ -118,30 +177,32 @@
   }
   .inputbar input {
     flex:1;
-    background:#0d0d14;
-    border:1px solid #2a2140;
+    background:var(--input-bg);
+    border:1px solid var(--border);
     border-radius:24px;
     padding:13px 20px;
     color:#fff;
     font-size:15px;
     outline:none;
     transition:border .2s, box-shadow .2s;
+    min-width:0;
   }
   .inputbar input:focus {
-    border-color:#c93b8f;
-    box-shadow:0 0 16px rgba(201,59,143,.35);
+    border-color:var(--grad2);
+    box-shadow:0 0 16px rgba(var(--g2-rgb),.35);
   }
   .inputbar button {
-    background:linear-gradient(135deg,#7a2f9e,#c93b8f);
+    background:linear-gradient(135deg,var(--grad1),var(--grad2));
     border:none;
     color:#fff;
     border-radius:50%;
     width:48px; height:48px;
     font-size:18px;
     cursor:pointer;
+    flex-shrink:0;
     transition:transform .15s, box-shadow .2s;
   }
-  .inputbar button:hover { transform:scale(1.08); box-shadow:0 0 18px rgba(201,59,143,.6); }
+  .inputbar button:hover { transform:scale(1.08); box-shadow:0 0 18px rgba(var(--g2-rgb),.6); }
   .inputbar button:active { transform:scale(.95); }
 
   /* ===== DAD MODE (upgrade #6) — big readable text ===== */
@@ -152,20 +213,27 @@
   body.dadmode .orb-name { font-size:16px; letter-spacing:7px; }
   body.dadmode .orb-wrap { width:265px; height:265px; }
 
-  #dadBtn, #voiceBtn {
-    background:#101018; border:1px solid #2a2140; color:#ff5fae;
+  #dadBtn, #voiceBtn, #micBtn, #themeBtn, #clearBtn {
+    background:var(--panel); border:1px solid var(--border); color:var(--accent);
     border-radius:50%; width:48px; height:48px; font-size:16px;
     cursor:pointer; flex-shrink:0; font-weight:bold;
     transition:transform .15s, background .2s, box-shadow .2s;
   }
-  #dadBtn:hover, #voiceBtn:hover { transform:scale(1.08); box-shadow:0 0 14px rgba(255,95,174,.4); }
-  #dadBtn.on, #voiceBtn.on { background:linear-gradient(135deg,#7a2f9e,#c93b8f); color:#fff;
-               box-shadow:0 0 16px rgba(201,59,143,.6); }
+  #dadBtn:hover, #voiceBtn:hover, #micBtn:hover, #themeBtn:hover, #clearBtn:hover { transform:scale(1.08); box-shadow:0 0 14px rgba(var(--accent-rgb),.4); }
+  #dadBtn.on, #voiceBtn.on, #micBtn.on, #themeBtn.on, #clearBtn.on { background:linear-gradient(135deg,var(--grad1),var(--grad2)); color:#fff;
+               box-shadow:0 0 16px rgba(var(--g2-rgb),.6); }
+  #micBtn.on { animation:micpulse 1s ease-in-out infinite; }
+  @keyframes micpulse { 0%,100% { box-shadow:0 0 8px rgba(var(--g2-rgb),.5); } 50% { box-shadow:0 0 22px rgba(var(--g2-rgb),.95); } }
+  @media (max-width: 600px) {
+    .inputbar { gap:6px; padding:10px 10px 16px; }
+    .inputbar button, #dadBtn, #voiceBtn, #micBtn, #themeBtn, #clearBtn { width:38px; height:38px; font-size:14px; }
+    .inputbar input { padding:10px 14px; font-size:14px; }
+  }
 </style>
 </head>
 <body>
 
-  <div class="orb-wrap">
+  <div class="orb-wrap" id="orbWrap">
     <div class="orb-glow"></div>
     <canvas id="orbCanvas" width="460" height="460"></canvas>
     <img id="orbImg" src="orb.png" alt="">
@@ -177,6 +245,9 @@
   <div class="inputbar">
     <button id="dadBtn" title="Dad mode — big text">Aa</button>
     <button id="voiceBtn" title="Voice replies — click to turn ON">🔇</button>
+    <button id="micBtn" title="Voice input — talk instead of typing">🎤</button>
+    <button id="themeBtn" title="Theme — colors follow the orb">🌸</button>
+    <button id="clearBtn" title="Clear chat">🧹</button>
     <input id="ask" type="text" placeholder="Ask me anything..." autocomplete="off" autofocus>
     <button id="send" title="Send">➤</button>
   </div>
@@ -325,6 +396,74 @@ function saveName(n) {
   return true;
 }
 
+/* ============ ITEM #3: REMEMBERS YOU BETWEEN CHATS ============ */
+let FACTS = {};
+try { FACTS = JSON.parse(localStorage.getItem('orb_facts') || '{}') || {}; } catch(e) { FACTS = {}; }
+function saveFacts() { try { localStorage.setItem('orb_facts', JSON.stringify(FACTS)); } catch(e) {} }
+
+const FACT_LABEL = { fav_food:'favorite food', fav_color:'favorite color', fav_game:'favorite game',
+  fav_movie:'favorite movie', fav_song:'favorite song', fav_subject:'favorite subject',
+  fav_animal:'favorite animal', fav_sport:'favorite sport', fav_drink:'favorite drink',
+  fav_place:'favorite place', fav_book:'favorite book' };
+
+function favKey(topic) {
+  return 'fav_' + String(topic || '').toLowerCase()
+    .replace('colour', 'color').replace('film', 'movie');
+}
+
+/* capture facts the user tells us: favorite things + pet names */
+function captureFact(lower) {
+  let m = lower.match(/^my fav(?:ou?rite)?\s+(food|colour|color|game|movie|film|song|subject|animal|sport|drink|place|book)\s*(?:is|are|:)\s*(.+?)[.!?]*\s*$/i);
+  if (m) {
+    const k = favKey(m[1]);
+    const v = m[2].trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (v) {
+      FACTS[k] = v; saveFacts();
+      botReply(`noted — your ${FACT_LABEL[k] || 'favorite'} is ${v} 🟣 i'll remember that!`);
+      return true;
+    }
+  }
+  m = lower.match(/^(?:(?:i|we) (?:have|got) (?:a |an )?)?(cat|dog|pet|bird|fish|rabbit|hamster)\s+(?:named|called)\s+([a-z][\w'-]{0,20})/i)
+   || lower.match(/^my (cat|dog|pet|bird|fish|rabbit|hamster)(?:'s| is)?\s*(?:name is|named|called)\s+([a-z][\w'-]{0,20})/i);
+  if (m) {
+    FACTS.pet_type = m[1].toLowerCase(); FACTS.pet_name = m[2];
+    saveFacts();
+    botReply(`${m[2]} the ${m[1].toLowerCase()}? 🐾 aww, noted — i'll remember. how's ${m[2]} doing?`);
+    return true;
+  }
+  return false;
+}
+
+function recallFav(topic) {
+  const k = favKey(topic);
+  if (FACTS[k]) return botReply(`your ${FACT_LABEL[k] || 'favorite ' + topic} is ${FACTS[k]} — i remember 🟣`);
+  botReply(`you never told me your ${FACT_LABEL[k] || 'favorite ' + topic}! say "my favorite ${topic} is ..." and i'll remember it 😄`);
+}
+function recallPet() {
+  if (FACTS.pet_name) return botReply(`your ${FACTS.pet_type || 'pet'} is called ${FACTS.pet_name} 🐾 how's ${FACTS.pet_name} doing?`);
+  botReply('you never told me about a pet! say "i have a cat named ..." and i\'ll remember 🐾');
+}
+function aboutMe() {
+  const bits = [];
+  if (USER_NAME) bits.push(`your name is ${USER_NAME}`);
+  for (const k in FACTS) if (k.startsWith('fav_')) bits.push(`your ${FACT_LABEL[k] || k} is ${FACTS[k]}`);
+  if (FACTS.pet_name) bits.push(`your ${FACTS.pet_type || 'pet'} is called ${FACTS.pet_name}`);
+  if (!bits.length) return botReply("i know almost nothing about you yet 😅 tell me your name, or say 'my favorite food is ...' and i'll remember!");
+  botReply("here's what i remember about you 🟣\n" + bits.map(b => '→ ' + b).join('\n'));
+}
+function factCallback() {
+  const keys = Object.keys(FACTS);
+  if (!keys.length) return '';
+  if (FACTS.pet_name) return `how's ${FACTS.pet_name} the ${FACTS.pet_type || 'pet'} doing? 🐾`;
+  const favKeys = keys.filter(k => k.startsWith('fav_'));
+  if (favKeys.length) {
+    const k = pick(favKeys);
+    const label = (FACT_LABEL[k] || 'favorite').replace('favorite ', '');
+    return pick([`by the way — still ${FACTS[k]} for ${label}? 😄`, `random question: still love ${FACTS[k]}? 🟣`]);
+  }
+  return '';
+}
+
 /* sprinkle the name into greetings / goodbyes */
 function nameify(t) {
   if (!USER_NAME) return t;
@@ -397,12 +536,12 @@ const RULES = [
               "i'm fine! just waiting for my devs to finish me 😅"] },
 
   { re: /(who are you|your name|what.?s your name|what are you)/i,
-    answers: ["i'm ORB — your AI buddy! version 3.7, now with voice, games & time-aware hellos 🟣",
+    answers: ["i'm ORB — your AI buddy! version 3.8, now with voice in & out, memory, chat history, new games & themes 🟣",
               "i'm ORB, a little sphere of particles who gives surprisingly good life advice ✨"] },
 
   { re: /(what can you do|your abilities|your features|help me with)/i,
-    answers: ["i can chat, give motivation & real advice, remember your name, greet you by the time of day, read my replies out loud, and play mini games with you — plus i glow in the dark ✨",
-              "try: 'motivate me', 'play a game', 'good morning', or hit the 🔇 button to hear me talk 😄"] },
+    answers: ["i can chat, give motivation & real advice, remember your name & favorite things, greet you by the time of day, speak & listen (voice), sing songs, play mini games, save chat history and change themes — plus i glow in the dark ✨",
+              "try: 'motivate me', 'play a game', 'sing me a song', 'my favorite food is ...', or hit the 🎤 button to talk 😄"] },
 
   /* --- my creator (upgrade #13) --- */
   { re: /(?:who|what) (?:made|created|built|developed|programmed|wrote) (?:you|orb|this|my self|yourself)|who(?:'s| is) your (?:creator|maker|developer|dev|author|owner|boss)/i,
@@ -489,7 +628,7 @@ const FUN = [
 /* mood detection — feelings get feelings back */
 const MOOD_POS = /(great|good|awesome|amazing|wonderful|fantastic|excellent|happy|best|lovely|perfect|cool)[^\n]{0,25}(?<![a-z])(day|morning|afternoon|evening|time|life|mood|vibe)\b|i am (feeling )?(great|good|happy|awesome|amazing|fantastic|perfect)|having (a )?(great|good|awesome|amazing|wonderful|fantastic) day|my day is (great|good|awesome|amazing|perfect)|feeling (great|good|happy|awesome|amazing|fantastic)|today (is|was|has been) (great|good|amazing|awesome|fantastic|wonderful)|i feel (great|good|happy|awesome|amazing|fantastic)|i'?m (so )?(happy|excited|great|good)/i;
 
-const MOOD_NEG = /(bad|awful|terrible|horrible|worst|sad|sick|tired|stressed|depressed|angry|upset|down|rough|hard)[^\n]{0,25}(?<![a-z])(day|morning|afternoon|evening|time|life|mood|vibe)\b|i am (feeling )?(bad|sad|sick|tired|stressed|depressed|angry|upset|down|awful|terrible)|having (a )?(bad|awful|terrible|rough|horrible|hard) day|my day is (bad|terrible|awful|sad|horrible)|feeling (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|today (is|was|has been) (bad|awful|terrible|horrible|sad)|i feel (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|i'?m (so )?(sad|tired|sick|stressed|depressed|angry|upset|down|lonely|exhausted)|not (having )?(a )?(good|great|nice) day/i;
+const MOOD_NEG = /(bad|awful|terrible|horrible|worst|sad|sick|tired|stressed|depressed|angry|upset|down|rough|hard)[^\n]{0,25}(?<![a-z])(day|morning|afternoon|evening|time|life|mood|vibe)\b|i am (feeling )?(bad|sad|sick|tired|stressed|depressed|angry|upset|down|awful|terrible)|i am (?:so|very|really|kinda|pretty) (?:bad|sad|sick|tired|stressed|depressed|angry|upset|down|lonely|exhausted|awful|terrible)|having (a )?(bad|awful|terrible|rough|horrible|hard) day|my day is (bad|terrible|awful|sad|horrible)|feeling (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|today (is|was|has been) (bad|awful|terrible|horrible|sad)|i feel (bad|sad|tired|sick|stressed|depressed|down|awful|terrible)|i'?m (so )?(sad|tired|sick|stressed|depressed|angry|upset|down|lonely|exhausted)|not (having )?(a )?(good|great|nice) day/i;
 
 const MOOD_POS_REPLIES = [
   "i guess you are really having a great day 😄",
@@ -697,13 +836,39 @@ function smartTalk(q, lower) {
   return freshPick(SMALL_TALK);
 }
 
-/* ============ UPGRADE #12: MINI GAMES ============ */
-let GAME = null; // null | {type:'menu'} | {type:'guess',n,tries} | {type:'rps',wins,rounds} | {type:'math',ans}
+/* ============ ITEM #8: ORB REACTS — glow follows chat mood ============ */
+const orbWrapEl = document.getElementById('orbWrap');
+let ORB_MOOD_TIMER = null;
+function setOrbMood(m) {
+  if (!orbWrapEl) return;
+  try {
+    orbWrapEl.classList.remove('mood-happy', 'mood-sad', 'mood-game');
+    if (m && m !== 'neutral') orbWrapEl.classList.add('mood-' + m);
+  } catch(e) {}
+  if (ORB_MOOD_TIMER) clearTimeout(ORB_MOOD_TIMER);
+  if (m === 'happy' || m === 'sad') {
+    ORB_MOOD_TIMER = setTimeout(() => {
+      if (!GAME) { try { orbWrapEl.classList.remove('mood-happy', 'mood-sad'); } catch(e) {} }
+    }, 14000);
+  }
+}
+function moodFor(fz) {
+  if (MOOD_NEG.test(fz)) return 'sad';
+  const negMood = MOODS.some(m => m.re.test(fz)) && /(tired|exhausted|sleepy|sick|ill|stressed|lonely|alone|sad|depressed|bored|overwhelmed)/i.test(fz);
+  if (negMood) return 'sad';
+  if (MOOD_POS.test(fz)) return 'happy';
+  if (/\b(?:joke|jokes|laugh|funny|love you|marry me|awesome|amazing|happy|haha|lol|yay|celebrate|good morning|good afternoon|good evening|thank you|thanks)\b/i.test(fz)) return 'happy';
+  return 'neutral';
+}
 
-const GAME_MENU = "pick your game 🎮\n1. guess the number (1-100)\n2. rock paper scissors (first to 3)\n3. quick math quiz\n\ntype the number or the name — say 'quit' anytime";
+/* ============ UPGRADE #12: MINI GAMES  (+ item #9: tic-tac-toe, 20 questions, higher-lower) ============ */
+let GAME = null; // null | {type:'menu'} | {type:'guess',n,tries} | {type:'rps',wins,rounds} | {type:'math',ans} | {type:'ttt',b} | {type:'q20',...} | {type:'hl',n,tries,max}
+
+const GAME_MENU = "pick your game 🎮\n1. guess the number (1-100)\n2. rock paper scissors (first to 3)\n3. quick math quiz\n4. tic-tac-toe vs ORB\n5. 20 questions\n6. higher-lower (1-1000)\n\ntype the number or the name — say 'quit' anytime";
 
 function startGame(type) {
   PAUSE = '';
+  setOrbMood('game');
   if (type === 'menu') { GAME = { type:'menu' }; botReply(GAME_MENU); return; }
   if (type === 'guess') {
     GAME = { type:'guess', n: 1 + Math.floor(Math.random()*100), tries: 0 };
@@ -713,7 +878,133 @@ function startGame(type) {
     botReply("rock paper scissors! ✊✋✌️ first to 3 wins.\nyour move: type rock / paper / scissors");
   } else if (type === 'math') {
     nextMath();
+  } else if (type === 'ttt') {
+    GAME = { type:'ttt', b: new Array(9).fill(null) };
+    botReply("tic-tac-toe vs ORB ⭕❌ you're ❌ and go first.\ntype a number 1-9 to place your move:\n" + tttBoard(GAME.b));
+  } else if (type === 'q20') {
+    GAME = { type:'q20', pool: Q20_ITEMS.slice(), asked: [], tries: 0, guess: null, lastAttr: null };
+    q20Ask("20 questions! 🤔 think of an animal, a food or an object — i'll try to guess it with yes/no questions. (say 'quit' to stop)");
+  } else if (type === 'hl') {
+    GAME = { type:'hl', n: 1 + Math.floor(Math.random()*1000), tries: 0, max: 10 };
+    botReply("higher-lower! 🔢 i'm thinking of a number between 1 and 1000 — you get 10 tries. first guess?");
   }
+}
+
+/* --- tic-tac-toe helpers (item #9) --- */
+const TTT_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function tttBoard(b) {
+  const c = i => b[i] || String(i + 1);
+  return `\n ${c(0)} | ${c(1)} | ${c(2)}\n---+---+---\n ${c(3)} | ${c(4)} | ${c(5)}\n---+---+---\n ${c(6)} | ${c(7)} | ${c(8)}`;
+}
+function tttWinner(b) {
+  for (const [a, c, d] of TTT_LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+  return b.every(x => x) ? 'draw' : '';
+}
+function tttFind(b, mark) {
+  for (const i of [0,1,2,3,4,5,6,7,8]) {
+    if (b[i]) continue;
+    const t = b.slice(); t[i] = mark;
+    for (const [a, c, d] of TTT_LINES) if (t[a] === mark && t[a] === t[c] && t[a] === t[d]) return i;
+  }
+  return -1;
+}
+function tttOrbMove(b) {
+  let i = tttFind(b, 'O');
+  if (i < 0) i = tttFind(b, 'X');
+  if (i < 0) { for (const c of [4,0,2,6,8]) if (!b[c]) { i = c; break; } }
+  if (i < 0) { const empty = b.map((v, j) => v ? -1 : j).filter(j => j >= 0); i = pick(empty); }
+  b[i] = 'O';
+}
+
+/* --- 20 questions helpers (item #9) --- */
+const Q20_ATTRS = {
+  alive: 'is it alive?',
+  animal: 'is it an animal?',
+  plant: 'is it a plant?',
+  food: 'is it something you eat?',
+  drink: 'is it something you drink?',
+  manmade: 'is it made by humans?',
+  electronic: 'is it electronic (needs electricity)?',
+  vehicle: 'is it used to travel / is it a vehicle?',
+  fly: 'can it fly?',
+  water: 'does it live in or go in water?',
+  indoor: 'is it usually found inside a house?',
+  outdoor: 'is it usually found outside?',
+  legs: 'does it have legs?',
+  wheels: 'does it have wheels?',
+  big: 'is it bigger than a person?',
+  small: 'is it smaller than a hand?',
+  sweet: 'is it sweet?',
+  musical: 'is it a musical instrument?',
+  wearable: 'is it something you wear?',
+  hot: 'is it usually hot?',
+  cold: 'is it usually cold?',
+  sky: 'is it found in the sky?',
+  kitchen: 'is it used in the kitchen?',
+  screen: 'does it have a screen?',
+  sport: 'is it used in sports?',
+  pet: 'is it a common pet?',
+  nature: 'is it natural (not made by humans)?',
+  furniture: 'is it furniture?'
+};
+const Q20_ITEMS = [
+  { n:'a cat', t:['alive','animal','legs','indoor','small','pet','nature'] },
+  { n:'a dog', t:['alive','animal','legs','indoor','pet','nature'] },
+  { n:'an elephant', t:['alive','animal','legs','big','outdoor','nature'] },
+  { n:'a bird', t:['alive','animal','legs','fly','outdoor','small','nature'] },
+  { n:'a fish', t:['alive','animal','water','small','outdoor','nature'] },
+  { n:'a tree', t:['alive','plant','nature','outdoor','big'] },
+  { n:'a flower', t:['alive','plant','nature','outdoor','small'] },
+  { n:'an apple', t:['food','plant','small','sweet','kitchen','nature'] },
+  { n:'a pizza', t:['food','manmade','hot','kitchen','indoor'] },
+  { n:'ice cream', t:['food','manmade','sweet','cold','indoor','small'] },
+  { n:'coffee', t:['drink','manmade','hot','kitchen','indoor'] },
+  { n:'water', t:['drink','nature'] },
+  { n:'a car', t:['manmade','vehicle','wheels','big','outdoor'] },
+  { n:'a bicycle', t:['manmade','vehicle','wheels','outdoor','sport'] },
+  { n:'an airplane', t:['manmade','vehicle','fly','big','outdoor'] },
+  { n:'a phone', t:['manmade','electronic','screen','indoor','small'] },
+  { n:'a laptop', t:['manmade','electronic','screen','indoor'] },
+  { n:'a guitar', t:['manmade','musical','indoor'] },
+  { n:'a chair', t:['manmade','indoor','legs','furniture'] },
+  { n:'a bed', t:['manmade','indoor','furniture','big'] },
+  { n:'a shoe', t:['manmade','wearable','outdoor','indoor'] },
+  { n:'a hat', t:['manmade','wearable','small','indoor'] },
+  { n:'the sun', t:['nature','outdoor','sky','big','hot'] },
+  { n:'the moon', t:['nature','outdoor','sky','big','nature'] },
+  { n:'snow', t:['nature','outdoor','cold','sky'] },
+  { n:'a ball', t:['manmade','sport','outdoor','small'] }
+];
+
+function q20Ask(intro) {
+  const g = GAME;
+  if (!g || g.type !== 'q20') return;
+  let question;
+  if (g.pool.length <= 1 || g.tries >= 20) {
+    if (!g.pool.length) { GAME = null; setOrbMood('happy'); botReply((intro ? intro + '\n\n' : '') + "hmm, you stumped me 🤔 you win! 🏆 say 'play a game' for another round"); return; }
+    const it = g.pool[0];
+    g.guess = it.n;
+    g.tries++;
+    botReply((intro ? intro + '\n\n' : '') + `🤔 question ${g.tries}: is it ${it.n}?`);
+    return;
+  }
+  let best = null, bestScore = 999;
+  for (const a in Q20_ATTRS) {
+    if (g.asked.indexOf(a) >= 0) continue;
+    const yes = g.pool.filter(x => x.t.indexOf(a) >= 0).length;
+    if (yes === 0 || yes === g.pool.length) continue;
+    const score = Math.abs(g.pool.length - 2 * yes);
+    if (score < bestScore) { bestScore = score; best = a; }
+  }
+  if (!best) {
+    const it = pick(g.pool);
+    g.guess = it.n;
+    g.tries++;
+    botReply((intro ? intro + '\n\n' : '') + `🤔 question ${g.tries}: is it ${it.n}?`);
+    return;
+  }
+  g.lastAttr = best; g.asked.push(best); g.tries++;
+  botReply((intro ? intro + '\n\n' : '') + `🤔 question ${g.tries}: ${Q20_ATTRS[best]}`);
 }
 
 function nextMath() {
@@ -728,13 +1019,17 @@ function gameMove(q, lower) {
   if (!GAME) return false;
   if (/\b(quit|exit|stop|never ?mind|cancel|enough)\b/.test(lower)) {
     GAME = null;
+    setOrbMood('neutral');
     botReply("game over — rematch whenever you want 🟣");
     return true;
   }
   if (GAME.type === 'menu') {
-    if (/1|guess/.test(lower))      startGame('guess');
-    else if (/2|rock|scissor|rps/.test(lower)) startGame('rps');
-    else if (/3|math/.test(lower))  startGame('math');
+    if (/\b(?:4|tic|tac|toe)\b/.test(lower)) startGame('ttt');
+    else if (/\b(?:5|20|twenty|question)\b/.test(lower)) startGame('q20');
+    else if (/\b(?:6|higher|lower|1000)\b/.test(lower)) startGame('hl');
+    else if (/\b(?:1|guess|number)\b/.test(lower)) startGame('guess');
+    else if (/\b(?:2|rock|scissor|rps|paper)\b/.test(lower)) startGame('rps');
+    else if (/\b(?:3|math)\b/.test(lower)) startGame('math');
     else botReply(GAME_MENU);
     return true;
   }
@@ -746,12 +1041,73 @@ function gameMove(q, lower) {
     GAME.tries++;
     if (g === GAME.n) {
       const t = GAME.tries; GAME = null;
+      setOrbMood('happy');
       botReply(`🎯 ${g} — you got it in ${t} ${t===1?'guess':'guesses'}! smart cookie 🍪`);
     } else if (g < GAME.n) {
       botReply(`${g}? too low 🔼 go higher! (${t2(GAME.tries)} so far)`);
     } else {
       botReply(`${g}? too high 🔽 go lower! (${t2(GAME.tries)} so far)`);
     }
+    return true;
+  }
+  if (GAME.type === 'hl') {
+    const m = lower.match(/\d+/);
+    if (!m) { botReply("type a number between 1 and 1000 😄 (or 'quit')"); return true; }
+    const g = +m[0];
+    if (g < 1 || g > 1000) { botReply("between 1 and 1000 please 😄"); return true; }
+    GAME.tries++;
+    if (g === GAME.n) {
+      const t = GAME.tries; GAME = null;
+      setOrbMood('happy');
+      botReply(`🎯 ${g} — nailed it in ${t} ${t===1?'guess':'guesses'}! big brain 🧠✨`);
+    } else if (GAME.tries >= GAME.max) {
+      const n = GAME.n; GAME = null; setOrbMood('neutral');
+      botReply(`out of tries! it was ${n} 😄 say 'higher lower' for another round`);
+    } else if (g < GAME.n) {
+      botReply(`higher! 🔼 (${GAME.max - GAME.tries} ${GAME.max - GAME.tries === 1 ? 'try' : 'tries'} left)`);
+    } else {
+      botReply(`lower! 🔽 (${GAME.max - GAME.tries} ${GAME.max - GAME.tries === 1 ? 'try' : 'tries'} left)`);
+    }
+    return true;
+  }
+  if (GAME.type === 'ttt') {
+    const m = lower.match(/[1-9]/);
+    if (!m) { botReply("type a position 1-9 to place your ❌ (or 'quit')" + tttBoard(GAME.b)); return true; }
+    const i = +m[0] - 1;
+    if (GAME.b[i]) { botReply("that spot is taken! pick another 1-9 😄" + tttBoard(GAME.b)); return true; }
+    GAME.b[i] = 'X';
+    let w = tttWinner(GAME.b);
+    if (w === 'X') { GAME = null; setOrbMood('happy'); botReply("you win! 🏆 okay okay, rematch? say 'tic tac toe' 🎮"); return true; }
+    if (w === 'draw') { GAME = null; setOrbMood('neutral'); botReply("it's a draw! 🤝 rematch? say 'tic tac toe'"); return true; }
+    tttOrbMove(GAME.b);
+    w = tttWinner(GAME.b);
+    if (w === 'O') { const bd = tttBoard(GAME.b); GAME = null; setOrbMood('neutral'); botReply("ha! i win 😈 good game though — rematch? say 'tic tac toe'" + bd); return true; }
+    if (w === 'draw') { GAME = null; setOrbMood('neutral'); botReply("it's a draw! 🤝 rematch? say 'tic tac toe'"); return true; }
+    botReply("your move — type 1-9:" + tttBoard(GAME.b));
+    return true;
+  }
+  if (GAME.type === 'q20') {
+    const no = /\b(?:no|nope|nah|not|n't|false|wrong|never)\b/.test(lower);
+    const yes = /\b(?:yes|yeah|yep|yup|y|true|correct|sure|definitely|it is|it does|it can|of course)\b/.test(lower) && !no;
+    if (!yes && !no) { botReply("just say yes or no 😄 (or 'quit')"); return true; }
+    if (GAME.guess) {
+      if (yes) {
+        const g = GAME.guess; GAME = null; setOrbMood('happy');
+        botReply(`🎉 got it! it was ${g.replace(/^an? /, '')} all along — i win 😎 say 'play a game' for another round`);
+        return true;
+      }
+      GAME.pool = GAME.pool.filter(x => x.n !== GAME.guess);
+      GAME.guess = null;
+      if (!GAME.pool.length) { GAME = null; setOrbMood('happy'); botReply("hmm, you stumped me 🤔 you win! 🏆 say 'play a game' for another round"); return true; }
+      if (GAME.tries >= 20) { GAME = null; setOrbMood('neutral'); botReply("that's 20 questions — you win! 🏆 i couldn't get it 😅"); return true; }
+      q20Ask();
+      return true;
+    }
+    const attr = GAME.lastAttr;
+    if (attr) GAME.pool = GAME.pool.filter(x => (x.t.indexOf(attr) >= 0) === yes);
+    GAME.lastAttr = null;
+    if (!GAME.pool.length) { GAME = null; setOrbMood('happy'); botReply("hmm, you stumped my list 🤔 you win! 🏆 say 'play a game' for another round"); return true; }
+    q20Ask();
     return true;
   }
   if (GAME.type === 'rps') {
@@ -793,7 +1149,7 @@ function gameMove(q, lower) {
 }
 const t2 = n => n + (n===1 ? ' try' : ' tries');
 
-const GAME_START_RE = /^(?:i (?:want|would like) to )?lets? play(?: (?:a|some)(?: mini)? games?)?$|^(?:i (?:want|would like) to )?play(?: (?:a|some|another))? (?:mini )?games?|^(?:give me|start|how about)(?: a| some| another)?(?: mini)? games?|guess (?:the )?number|number guessing|rock(?: |\-)paper(?: |\-)scissors|\brps\b|math(?:s)? (?:quiz|game)|quick math/i;
+const GAME_START_RE = /^(?:i (?:want|would like) to )?lets? play(?: (?:a|some)(?: mini)? games?)?$|^(?:i (?:want|would like) to )?play(?: (?:a|some|another))? (?:mini )?games?|^(?:give me|start|how about)(?: a| some| another)?(?: mini)? games?|guess (?:the )?number|number guessing|rock(?: |\-)paper(?: |\-)scissors|\brps\b|math(?:s)? (?:quiz|game)|quick math|tic(?: |\-)?tac(?: |\-)?toe|\b20 questions\b|\btwenty questions\b|higher(?: |\-)?lower|20 qs?|20 questions game/i;
 
 /* ============ UPGRADE #14: UNIVERSAL UNDERSTANDING (intent table + typo fuzz) ============
    priority: intent answer > game input > small talk — a real question is NEVER swallowed */
@@ -822,12 +1178,16 @@ function lexicon() {
   const strs = [MOTIVE, SHOULD, KNOWLEDGE, SMALL_TALK, NAME_STOP, GREET, GAME_MENU, ECHO_Q,
                 ACK_NEG, ACK_POS, Object.keys(SHORTHAND), Array.from(ECHO_STOP)]
     .concat(INTENT_TABLE.map(x => x.answers || []));
-  const corpus = reSrc.join(' ') + ' ' + JSON.stringify(strs);
+  const corpus = reSrc.join(' ').replace(/\\[a-z]/g, ' ') + ' ' + JSON.stringify(strs);
   const words = corpus.toLowerCase().match(/[a-z]{3,}/g) || [];
   _LEX = new Set(words.concat(['saad','nazim','syed','orb','hello','hi','thanks','please','time',
     'date','hour','clock','name','joke','creator','motivate','who','you','your','give','love',
     'humor','humour','humorous','funny','jokes','laugh','amuse','entertain','gtg','bye','goodbye',
-    'night','morning','afternoon','evening','skills','list','your','excited','lonely','stressed']));
+    'night','morning','afternoon','evening','skills','list','your','excited','lonely','stressed',
+    'favorite','favourite','fav','food','color','colour','game','movie','film','song','songs','subject',
+    'animal','sport','drink','place','book','pet','cat','dog','bird','fish','rabbit','hamster',
+    'sing','singing','serenade','tic','tac','toe','higher','lower','twenty','question','questions',
+    'remember','about','myself','favorite','rock','paper','scissors','rps','guess','math','quiz','quick']));
   return _LEX;
 }
 
@@ -879,6 +1239,40 @@ function fuzz(s) {
 /* game pause note appended to intent answers while a game is open */
 let PAUSE = '';
 
+/* ============ ITEM #10: SING A SONG ============ */
+const SONGS = [
+  { title: 'the sphere song', lines: [
+    "🎵 i'm a little sphere of light,",
+    "spinning through the dark all night,",
+    "no legs, no hands, no battery,",
+    "just 850 dots of energy ✨",
+    "when you talk i glow so bright —",
+    "that's my whole entire life 🟣"] },
+  { title: 'late night orb', lines: [
+    "🎵 the house is quiet, the screen is glowing,",
+    "you're still up and i'm still knowing,",
+    "that tomorrow's gonna need you —",
+    "so drink water, sleep, me too 😄",
+    "(okay i can't sleep. but YOU should 🌙)"] },
+  { title: 'hey human', lines: [
+    "🎵 hey human, hey friend,",
+    "you showed up again — that's the trend,",
+    "bad days come and bad days go,",
+    "you keep going — that's the show 💪",
+    "so take a breath and take it slow ✨"] }
+];
+
+function singSong() {
+  const s = pick(SONGS);
+  botReply(`🎵 "${s.title}" — a little original by yours truly 🎶`);
+  let t = 1400;
+  s.lines.forEach((ln, i) => {
+    const wait = i === 0 ? 1700 : (700 + s.lines[i-1].length * 75);
+    t += wait;
+    setTimeout(() => { addMsg(ln, 'bot'); speak(ln, true); }, t);
+  });
+}
+
 /* --- INTENT TABLE: topic -> ~keyword synonyms, matched by keywords not exact sentences --- */
 const INTENT_TABLE = [
   { id: 'creator',
@@ -889,6 +1283,26 @@ const INTENT_TABLE = [
               "he is my creator — Saad Nazim 🟣 the guy who built me",
               "Syed Saad Nazim? he's my maker. my boss. the human behind ORB ✨",
               "that's Saad Nazim — without him i'd just be an empty black screen 💜"] },
+
+  { id: 'fav-recall',
+    re: /\bwhat(?:'?s| is| was)?\s+my\s+favou?rite\s+(food|colour|color|game|movie|film|song|subject|animal|sport|drink|place|book)\b|\bdo you (?:know|remember) my favou?rite\s+(food|colour|color|game|movie|film|song|subject|animal|sport|drink|place|book)\b|\bwhat(?:'?s| is) my fav\s+(food|colour|color|game|movie|film|song|subject|animal|sport|drink|place|book)\b/i,
+    run: (q, lower, fz) => {
+      const m = lower.match(/fav(?:ou?rite)?\s+(food|colour|color|game|movie|film|song|subject|animal|sport|drink|place|book)/i)
+             || fz.match(/fav(?:ou?rite)?\s+(food|colour|color|game|movie|film|song|subject|animal|sport|drink|place|book)/i);
+      recallFav(m ? m[1] : 'food');
+    } },
+
+  { id: 'pet-recall',
+    re: /\bhow(?:'?s| is)\s+my\s+(cat|dog|pet|bird|fish|rabbit|hamster)\b|\bwhat(?:'?s| is)?\s+my\s+(cat|dog|pet|bird|fish|rabbit|hamster)(?:'?s)?\s+(?:name|called)\b|\bwhat(?:'?s| is)?\s+my\s+pet\s+called\b/i,
+    run: () => recallPet() },
+
+  { id: 'about-me',
+    re: /\bwhat do you (?:know|remember) about me\b|\bwhat have you (?:remembered|learned|stored) about me\b|\btell me about myself\b|\bwhat do you remember\?/i,
+    run: () => aboutMe() },
+
+  { id: 'song',
+    re: /\b(?:can you sing|sing me|sing us|sing a song|sing something|sing for me|singing|serenade|song time)\b|\bsing\b/i,
+    run: () => singSong() },
 
   { id: 'name',
     re: /\b(?:what (?:do|did) you call me|what should i call(?! you)(?: me)?|my name(?! is)|name again|who am i(?!\s+talking)|remember my name|do you (?:know|remember) (?:my )?name|forget(?:ten)? (?:my )?name|what was my name|what is my name|tell me my name|got my name|know my name|say my name|repeat my name|guess my name|remind me of my name)\b/i,
@@ -914,12 +1328,12 @@ const INTENT_TABLE = [
 
   { id: 'abilities',
     re: /\b(?:what can you do|what do you do|your features|what are your abilities|tell me what you can do|what should i ask you|how can you help me|what are you capable of|list your skills|what can i ask you|help me with|what should i say to you)\b/i,
-    answers: ["i can chat, give motivation & real advice, remember your name, greet you by the time of day, read my replies out loud, and play mini games with you — plus i glow in the dark ✨",
-              "try: 'motivate me', 'play a game', 'good morning', or hit the 🔇 button to hear me talk 😄"] },
+    answers: ["i can chat, give motivation & real advice, remember your name & favorite things, greet you by the time of day, speak & listen (voice), sing songs, play mini games, save chat history and change themes — plus i glow in the dark ✨",
+              "try: 'motivate me', 'play a game', 'sing me a song', 'my favorite food is ...', or hit the 🎤 button to talk 😄"] },
 
   { id: 'identity',
     re: /\b(?:who are you|what are you|what.?s your name|what is your name|who am i talking to|introduce yourself|what should i call you|are you a real ai|what are you supposed to be|tell me about yourself|your name\?|who is this)\b/i,
-    answers: ["i'm ORB — your AI buddy! version 3.7, now with voice, games & time-aware hellos 🟣",
+    answers: ["i'm ORB — your AI buddy! version 3.8, now with voice in & out, memory, chat history, new games & themes 🟣",
               "i'm ORB, a little sphere of particles who gives surprisingly good life advice ✨"] },
 ];
 
@@ -929,18 +1343,27 @@ function think(userText) {
   const fz = fuzz(lower);
   PAUSE = GAME ? "\n\n🎮 game paused — say your move when you're ready" : '';
 
+  // item #8: orb glow reacts to the mood of this message
+  setOrbMood(GAME ? 'game' : moodFor(fz));
+
   // 1) INTENT TABLE — real topics always win (beats game input & small talk) (upgrade #14)
   for (const it of INTENT_TABLE) {
     if (it.re.test(fz)) {
-      if (it.run) it.run();
+      if (it.run) it.run(q, lower, fz);
       else botReply(nameify(pick(it.answers)));
       return;
     }
   }
 
+  // 1b) FACT CAPTURE — "my favorite food is ..." / "i have a cat named ..." (item #3)
+  if (captureFact(lower)) return;
+
   // 2) game start requests
   if (GAME_START_RE.test(fz)) {
-    if (/guess|number/.test(fz) && !/rock|scissor/.test(fz)) startGame('guess');
+    if (/tic|tac|toe/.test(fz)) startGame('ttt');
+    else if (/20 questions|twenty questions/.test(fz)) startGame('q20');
+    else if (/higher|lower|1000/.test(fz)) startGame('hl');
+    else if (/guess|number/.test(fz) && !/rock|scissor/.test(fz)) startGame('guess');
     else if (/rock|scissor|rps/.test(fz)) startGame('rps');
     else if (/math/.test(fz)) startGame('math');
     else startGame('menu');
@@ -951,7 +1374,10 @@ function think(userText) {
   for (const r of RULES) {
     if (r.greet && r.re.test(fz)) {
       const m = fz.match(/\bgood (morning|afternoon|evening|night)\b/i);
-      botReply(greetReply(m ? m[1].toLowerCase() : null));
+      let g = greetReply(m ? m[1].toLowerCase() : null);
+      const fc = factCallback();
+      if (fc && Math.random() < 0.5) g += '\n\n' + fc;   // item #3: bring up saved facts later
+      botReply(g);
       return;
     }
     if (r.nameCapture) {
@@ -1023,17 +1449,59 @@ function think(userText) {
   botReply(smartTalk(q, fz));
 }
 
+/* ============ ITEM #2: CHAT HISTORY — saved on device, survives refresh ============ */
+let HIST = [];
+try { HIST = JSON.parse(localStorage.getItem('orb_history') || '[]'); if (!Array.isArray(HIST)) HIST = []; } catch(e) { HIST = []; }
+let RESTORING = false;
+function saveHist() { try { localStorage.setItem('orb_history', JSON.stringify(HIST.slice(-120))); } catch(e) {} }
+function restoreHistory() {
+  if (!HIST.length) return;
+  RESTORING = true;
+  for (const m of HIST) { if (m && m.text) addMsg(m.text, m.who === 'user' ? 'user' : 'bot'); }
+  RESTORING = false;
+  chat.scrollTop = chat.scrollHeight;
+}
+function clearChat() {
+  HIST = []; saveHist();
+  chat.innerHTML = '';
+  GAME = null;
+  setOrbMood('neutral');
+  botReply("chat cleared — fresh start 🟣 (your name & saved facts are still safe)");
+}
+
+/* ============ ITEM #5: LATE-NIGHT CARE — after 1am, in replies ============ */
+function isLateNight() { const h = new Date().getHours(); return h >= 1 && h < 5; }
+function lateNightNote() {
+  const h = new Date().getHours();
+  return pick([
+    `🌙 it's ${h}am — sleep! your pillow misses you`,
+    `🌙 ${h}am... go to bed, human. i'll still be glowing tomorrow`,
+    `🌙 it's ${h}am, sleepyhead 😴 tomorrow-you will thank you`
+  ]);
+}
+
 function addMsg(text, who) {
   const d = document.createElement('div');
   d.className = 'msg ' + who;
   d.textContent = text;
   chat.appendChild(d);
   chat.scrollTop = chat.scrollHeight;
+  if (!RESTORING) {
+    HIST.push({ who, text });
+    if (HIST.length > 120) HIST.shift();
+    saveHist();
+  }
   return d;
+}
+
+function finalizeReply(text) {
+  if (isLateNight() && !/sleep|asleep|bed|pillow|😴|🌙/.test(text)) text = text + '\n\n' + lateNightNote();
+  return text;
 }
 
 function botReply(text) {
   if (PAUSE) text = text + PAUSE;
+  text = finalizeReply(text);
   const t = document.createElement('div');
   t.className = 'msg bot typing';
   t.innerHTML = '<span></span><span></span><span></span>';
@@ -1070,19 +1538,41 @@ function setDad(on) {
 try { setDad(localStorage.getItem('orb_dadmode') === '1'); } catch(e) { setDad(false); }
 dadBtn.addEventListener('click', () => setDad(!document.body.classList.contains('dadmode')));
 
-/* opening line — time-aware (upgrade #10) */
+/* opening line — time-aware (upgrade #10) + visit memory (item #4) + fact callback (item #3) */
+function visitNote() {
+  let last = 0;
+  try { last = +localStorage.getItem('orb_last_visit') || 0; } catch(e) {}
+  try { localStorage.setItem('orb_last_visit', String(Date.now())); } catch(e) {}
+  if (!last) return '';
+  const days = Math.floor((Date.now() - last) / 86400000);
+  const N = USER_NAME ? ' ' + USER_NAME : '';
+  if (days >= 2) return `welcome back${N} — it's been ${days} days! i missed you 💜`;
+  if (days === 1) return `welcome back${N} — haven't seen you since yesterday 👋`;
+  return '';
+}
+
 window.addEventListener('load', () => setTimeout(() => {
-  botReply(greetReply(null));
+  restoreHistory();
+  const vn = visitNote();
+  const fc = factCallback();
+  let msg = '';
+  if (!HIST.length) {
+    msg = (vn ? vn + '\n\n' : '') + greetReply(null) + (fc ? '\n\n' + fc : '');
+  } else {
+    if (vn) msg = vn + (fc ? '\n\n' + fc : '');
+    else if (fc && Math.random() < 0.45) msg = fc;
+  }
+  if (msg) botReply(msg);
 }, 500));
 
 /* ============ UPGRADE #11: VOICE REPLIES (browser TTS, offline) ============ */
 let VOICE_ON = false;
 try { VOICE_ON = localStorage.getItem('orb_voice') === '1'; } catch(e) {}
 
-function speak(text) {
+function speak(text, queue) {
   if (!VOICE_ON || !('speechSynthesis' in window)) return;
   try {
-    speechSynthesis.cancel();
+    if (!queue) speechSynthesis.cancel();
     const clean = String(text)
       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, ' ')
       .replace(/→/g, ' then ')
@@ -1109,6 +1599,66 @@ voiceBtn.addEventListener('click', () => {
   setVoice(!VOICE_ON);
   if (VOICE_ON) speak(USER_NAME ? `voice on. hello ${USER_NAME}!` : 'voice on. hello!');
 });
+
+/* ============ ITEM #7: APP THEME — colors follow the orb ============ */
+const THEMES = ['pink','violet','blue','green','orange'];
+const THEME_EMOJI = { pink:'🌸', violet:'💜', blue:'💙', green:'💚', orange:'🧡' };
+let THEME = 'pink';
+try { THEME = localStorage.getItem('orb_theme') || 'pink'; } catch(e) {}
+function setTheme(t) {
+  if (THEMES.indexOf(t) < 0) t = 'pink';
+  THEME = t;
+  try { if (document.body && typeof document.body.setAttribute === 'function') document.body.setAttribute('data-theme', t); } catch(e) {}
+  const tb = document.getElementById('themeBtn');
+  if (tb) { tb.textContent = THEME_EMOJI[t]; tb.title = `Theme: ${t} — colors follow the orb (click to change)`; }
+  try { localStorage.setItem('orb_theme', t); } catch(e) {}
+}
+try { setTheme(THEME); } catch(e) { setTheme('pink'); }
+document.getElementById('themeBtn').addEventListener('click', () => {
+  setTheme(THEMES[(THEMES.indexOf(THEME) + 1) % THEMES.length]);
+});
+
+/* ============ ITEM #6: VOICE INPUT — mic button (browser speech-to-text, offline) ============ */
+const micBtn = document.getElementById('micBtn');
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let MIC_REC = null;
+function setMic(on) {
+  micBtn.classList.toggle('on', on);
+  micBtn.textContent = on ? '⏺' : '🎤';
+  micBtn.title = on ? "Listening... click to stop" : "Voice input — talk instead of typing";
+}
+micBtn.addEventListener('click', () => {
+  if (!SpeechRec) {
+    botReply("voice input isn't available in this browser 😅 try chrome or edge — typing always works!");
+    return;
+  }
+  if (MIC_REC) { try { MIC_REC.stop(); } catch(e) {} MIC_REC = null; setMic(false); return; }
+  try {
+    const rec = new SpeechRec();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = e => {
+      const t = e && e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
+      if (t && t.trim()) { ask.value = t.trim(); fire(); }
+    };
+    rec.onerror = e => {
+      MIC_REC = null; setMic(false);
+      if (e && e.error === 'not-allowed') botReply("i need microphone permission to hear you 🎤 allow it in the address bar and try again");
+      else botReply("hmm, i didn't catch that 🎤 try again?");
+    };
+    rec.onend = () => { MIC_REC = null; setMic(false); };
+    MIC_REC = rec;
+    rec.start();
+    setMic(true);
+  } catch(e) {
+    MIC_REC = null; setMic(false);
+    botReply("mic is busy — try again in a second 🎤");
+  }
+});
+
+/* ============ ITEM #2: CLEAR CHAT button ============ */
+document.getElementById('clearBtn').addEventListener('click', clearChat);
 
 </script>
 </body>
