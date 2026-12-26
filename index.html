@@ -330,6 +330,7 @@
   /* ============ ORB EYES + GLASSES ============ */
   let orbMouseX = CX, orbMouseY = CY;      // mouse pos relative to orb canvas
 
+  // eyes follow the mouse/finger across the WHOLE page, not just the orb
   function setOrbMouse(e) {
     const r = canvas.getBoundingClientRect();
     const x = (e.touches && e.touches[0] ? e.touches[0] : e).clientX - r.left;
@@ -337,10 +338,9 @@
     orbMouseX = Math.max(0, Math.min(W, x));
     orbMouseY = Math.max(0, Math.min(H, y));
   }
-  canvas.addEventListener('mousemove', setOrbMouse);
-  canvas.addEventListener('touchmove', e => { setOrbMouse(e); e.preventDefault(); }, { passive: false });
-  canvas.addEventListener('touchstart', setOrbMouse);
-  canvas.addEventListener('mouseleave', () => { orbMouseX = CX; orbMouseY = CY; });
+  window.addEventListener('mousemove', setOrbMouse);
+  window.addEventListener('touchmove', e => { setOrbMouse(e); }, { passive: true });
+  window.addEventListener('touchstart', setOrbMouse);
 
   // typing state shared with the chat brain (set externally via window.ORB_TYPING_ON / OFF)
   let isTyping = false;
