@@ -344,8 +344,13 @@
 
   // typing state shared with the chat brain (set externally via window.ORB_TYPING_ON / OFF)
   let isTyping = false;
-  window.ORB_TYPING_ON  = () => { isTyping = true; };
-  window.ORB_TYPING_OFF = () => { isTyping = false; };
+  let typingTimer = 0;
+  window.ORB_TYPING_ON  = () => {
+    isTyping = true;
+    if (typingTimer) clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => { isTyping = false; }, 1800);
+  };
+  window.ORB_TYPING_OFF = () => { isTyping = false; if (typingTimer) clearTimeout(typingTimer); };
 
   function drawEye(cx, cy, lookX, lookY, glasses) {
     const eyeR = 26;
