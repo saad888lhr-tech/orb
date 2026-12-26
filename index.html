@@ -1878,9 +1878,10 @@ function setTheme(t) {
   const tb = document.getElementById('themeBtn');
   if (tb) { tb.textContent = THEME_EMOJI[t]; tb.title = `Theme: ${t} — colors follow the orb (click to change)`; }
   try { localStorage.setItem('orb_theme', t); } catch(e) {}
-  if (t === 'winter') startSnow(); else stopSnow();
 }
 try { setTheme(THEME); } catch(e) { setTheme('pink'); }
+// snow is permanent — always running, user can't turn it off
+try { startSnow(); } catch(e) {}
 document.getElementById('themeBtn').addEventListener('click', () => {
   setTheme(THEMES[(THEMES.indexOf(THEME) + 1) % THEMES.length]);
 });
