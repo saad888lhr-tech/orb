@@ -327,6 +327,70 @@
     return `rgba(${r},${g},${b},${glow.toFixed(2)})`;
   }
 
+  /* ============ ORB EYES + GLASSES ============ */
+  let orbMouseX = CX, orbMouseY = CY;      // mouse pos relative to orb canvas
+
+  canvas.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    orbMouseX = e.clientX - r.left;
+    orbMouseY = e.clientY - r.top;
+  });
+  canvas.addEventListener('mouseleave', () => { orbMouseX = CX; orbMouseY = CY; });
+
+  // typing state shared with the chat brain (set externally via window.ORB_TYPING_ON / OFF)
+  let isTyping = false;
+  window.ORB_TYPING_ON  = () => { isTyping = true; };
+  window.ORB_TYPING_OFF = () => { isTyping = false; };
+
+  function drawEye(cx, cy, lookX, lookY, glasses) {
+    // eye white
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+    ctx.fill();
+    // pupil — follows the mouse
+    const dx = lookX - cx, dy = lookY - cy;
+    const dist = Math.min(Math.hypot(dx, dy), 4);
+    const ang = Math.atan2(dy, dx);
+    const px = cx + Math.cos(ang) * dist;
+    const py = cy + Math.sin(ang) * dist;
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    // eye shine
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath();
+    ctx.arc(px - 1, py - 1, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    if (glasses) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawGlassesBridge(leftX, rightY) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(leftX + 10, rightY);
+    ctx.lineTo(leftX + 14, rightY);
+    ctx.stroke();
+  }
+
+  function drawEyesAndGlasses() {
+    // eyes sit on the front of the sphere, slightly above center
+    const ex = CX, ey = CY - R * 0.16;
+    const spacing = R * 0.26;
+    const lx = ex - spacing, rx = ex + spacing;
+    drawEye(lx, ey, orbMouseX, orbMouseY, isTyping);
+    drawEye(rx, ey, orbMouseX, orbMouseY, isTyping);
+    if (isTyping) drawGlassesBridge(lx, ey);
+  }
+
   let ang = 0;
   function frame() {
     ctx.clearRect(0, 0, W, H);
@@ -360,11 +424,17 @@
       ctx.arc(s.x, s.y, s.s, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // eyes + glasses (drawn on top of the sphere)
+    drawEyesAndGlasses();
+
     ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   }
   frame();
 })();
+
+
 
 /* =========================================================
    CHAT BRAIN
@@ -1533,6 +1603,10 @@ function fire() {
 
 send.addEventListener('click', fire);
 ask.addEventListener('keydown', e => { if (e.key === 'Enter') fire(); });
+ask.addEventListener('focus', () => { window.ORB_TYPING_ON(); });
+ask.addEventListener('blur', () => { window.ORB_TYPING_OFF(); });
+ask.addEventListener('input', () => { window.ORB_TYPING_ON(); });
+ask.addEventListener('keydown', () => { window.ORB_TYPING_ON(); });
 
 /* ============ DAD MODE toggle (upgrade #6) ============ */
 const dadBtn = document.getElementById('dadBtn');
@@ -1614,6 +1688,38 @@ let snowOn = false, snowRAF = 0, snowLast = 0, snowTime = 0, snowOrbShedT = 0;
 let snowMouseMoveT = -1e9;
 const flakes = [], clumps = [], snowPiles = {};
 const snowMouse = { x: -999, y: -999 };
+
+/* ============ SNOW: DIRECT TAP TO SHED (mobile + desktop) ============ */
+function shedSnowAt(x, y, amt = 1) {
+  const surfs = snowTargets();
+  let best = null, bestD = 999999;
+  for (const s of surfs) {
+    const r = s.r;
+    let d;
+    if (s.kind === 'orb') {
+      const cx = r.left + r.width/2, cy = r.top + r.height/2, rad = r.width/2;
+      d = Math.hypot(x - cx, y - cy) - rad;
+    } else {
+      const cx = r.left + r.width/2, cy = r.top + r.height/2;
+      d = Math.hypot(x - cx, y - cy);
+    }
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  if (best && bestD < 90) {
+    shedSnow(best, amt * (best.pile || 0.3));
+    best.pile = Math.max(0, (best.pile || 0) - 0.25);
+  }
+}
+snowCanvas.addEventListener('touchstart', e => {
+  if (e.touches && e.touches[0]) shedSnowAt(e.touches[0].clientX, e.touches[0].clientY, 1.2);
+}, { passive: true });
+snowCanvas.addEventListener('touchend', e => {
+  if (e.changedTouches && e.changedTouches[0]) shedSnowAt(e.changedTouches[0].clientX, e.changedTouches[0].clientY, 1);
+}, { passive: true });
+snowCanvas.addEventListener('touchmove', e => {
+  if (e.touches && e.touches[0]) updateSnowMouse(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+snowCanvas.addEventListener('mousedown', e => { shedSnowAt(e.clientX, e.clientY, 1.2); });
 
 function updateSnowMouse(x, y, t) {
   snowMouse.x = x; snowMouse.y = y; snowMouseMoveT = t || (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
