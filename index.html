@@ -330,11 +330,16 @@
   /* ============ ORB EYES + GLASSES ============ */
   let orbMouseX = CX, orbMouseY = CY;      // mouse pos relative to orb canvas
 
-  canvas.addEventListener('mousemove', e => {
+  function setOrbMouse(e) {
     const r = canvas.getBoundingClientRect();
-    orbMouseX = e.clientX - r.left;
-    orbMouseY = e.clientY - r.top;
-  });
+    const x = (e.touches && e.touches[0] ? e.touches[0] : e).clientX - r.left;
+    const y = (e.touches && e.touches[0] ? e.touches[0] : e).clientY - r.top;
+    orbMouseX = Math.max(0, Math.min(W, x));
+    orbMouseY = Math.max(0, Math.min(H, y));
+  }
+  canvas.addEventListener('mousemove', setOrbMouse);
+  canvas.addEventListener('touchmove', e => { setOrbMouse(e); e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('touchstart', setOrbMouse);
   canvas.addEventListener('mouseleave', () => { orbMouseX = CX; orbMouseY = CY; });
 
   // typing state shared with the chat brain (set externally via window.ORB_TYPING_ON / OFF)
@@ -343,48 +348,55 @@
   window.ORB_TYPING_OFF = () => { isTyping = false; };
 
   function drawEye(cx, cy, lookX, lookY, glasses) {
-    // eye white
-    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    const eyeR = 26;
+    // eye white — bigger & brighter
+    ctx.fillStyle = 'rgba(255,255,255,0.97)';
     ctx.beginPath();
-    ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+    ctx.arc(cx, cy, eyeR, 0, Math.PI * 2);
     ctx.fill();
-    // pupil — follows the mouse
+    // eye glow/highlight ring
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, eyeR + 2, 0, Math.PI * 2);
+    ctx.stroke();
+    // pupil — follows the mouse, bigger
     const dx = lookX - cx, dy = lookY - cy;
-    const dist = Math.min(Math.hypot(dx, dy), 4);
+    const dist = Math.min(Math.hypot(dx, dy), eyeR - 10);
     const ang = Math.atan2(dy, dx);
     const px = cx + Math.cos(ang) * dist;
     const py = cy + Math.sin(ang) * dist;
     ctx.fillStyle = '#111';
     ctx.beginPath();
-    ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+    ctx.arc(px, py, 9, 0, Math.PI * 2);
     ctx.fill();
-    // eye shine
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    // pupil shine — cute sparkle
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.beginPath();
-    ctx.arc(px - 1, py - 1, 1.4, 0, Math.PI * 2);
+    ctx.arc(px - 3, py - 3, 3.5, 0, Math.PI * 2);
     ctx.fill();
     if (glasses) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, eyeR + 5, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
 
   function drawGlassesBridge(leftX, rightY) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(leftX + 10, rightY);
-    ctx.lineTo(leftX + 14, rightY);
+    ctx.moveTo(leftX + 2 * 26 + 10, rightY);
+    ctx.lineTo(leftX + 2 * 26 + 14, rightY);
     ctx.stroke();
   }
 
   function drawEyesAndGlasses() {
     // eyes sit on the front of the sphere, slightly above center
-    const ex = CX, ey = CY - R * 0.16;
-    const spacing = R * 0.26;
+    const ex = CX, ey = CY - R * 0.18;
+    const spacing = R * 0.30;
     const lx = ex - spacing, rx = ex + spacing;
     drawEye(lx, ey, orbMouseX, orbMouseY, isTyping);
     drawEye(rx, ey, orbMouseX, orbMouseY, isTyping);
