@@ -376,20 +376,28 @@
     ctx.arc(px - 3, py - 3, 3.5, 0, Math.PI * 2);
     ctx.fill();
     if (glasses) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-      ctx.lineWidth = 5;
+      // thick glasses frame around each eye
+      ctx.strokeStyle = 'rgba(255,255,255,1)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(cx, cy, eyeR + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      // inner rim line for depth
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, eyeR + 5, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
 
-  function drawGlassesBridge(leftX, rightY) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-    ctx.lineWidth = 5;
+  function drawGlassesBridge(leftX, rightX, y) {
+    // bridge connecting the two glasses frames
+    ctx.strokeStyle = 'rgba(255,255,255,1)';
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(leftX + 2 * 26 + 10, rightY);
-    ctx.lineTo(leftX + 2 * 26 + 14, rightY);
+    ctx.moveTo(leftX + 26 + 10, y);
+    ctx.lineTo(rightX - 26 - 10, y);
     ctx.stroke();
   }
 
@@ -400,7 +408,7 @@
     const lx = ex - spacing, rx = ex + spacing;
     drawEye(lx, ey, orbMouseX, orbMouseY, isTyping);
     drawEye(rx, ey, orbMouseX, orbMouseY, isTyping);
-    if (isTyping) drawGlassesBridge(lx, ey);
+    if (isTyping) drawGlassesBridge(lx, rx, ey);
   }
 
   let ang = 0;
