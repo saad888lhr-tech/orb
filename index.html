@@ -43,6 +43,17 @@
     --border:#3a2618; --panel:#1a120c; --input-bg:#120c08;
     --glow1:rgba(255,150,60,.28); --glow2:rgba(220,80,40,.12);
   }
+  body[data-theme="winter"] {
+    --accent:#d6efff; --accent-rgb:214,239,255;
+    --grad1:#1e3a8a; --grad2:#3b82f6; --g2-rgb:59,130,246;
+    --border:#1f3350; --panel:#0b1524; --input-bg:#08111e;
+    --glow1:rgba(200,232,255,.36); --glow2:rgba(120,180,255,.16);
+  }
+  /* ===== WINTER SNOW LAYER ===== */
+  #snowCanvas {
+    position:fixed; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:40;
+  }
 
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { height:100%; }
@@ -252,6 +263,7 @@
     <button id="send" title="Send">➤</button>
   </div>
 
+<canvas id="snowCanvas"></canvas>
 <script>
 /* =========================================================
    ORB ANIMATED PARTICLE SPHERE  (fallback if orb.png missing)
@@ -1600,9 +1612,263 @@ voiceBtn.addEventListener('click', () => {
   if (VOICE_ON) speak(USER_NAME ? `voice on. hello ${USER_NAME}!` : 'voice on. hello!');
 });
 
+/* ============ WINTER THEME: falling snow, stacking on UI + orb, hover sheds ============ */
+const snowCanvas = document.getElementById('snowCanvas');
+const snowCtx = snowCanvas.getContext('2d');
+let snowOn = false, snowRAF = 0, snowLast = 0, snowTime = 0, snowOrbShedT = 0;
+let snowMouseMoveT = -1e9;
+const flakes = [], clumps = [], snowPiles = {};
+const snowMouse = { x: -999, y: -999 };
+
+window.addEventListener('mousemove', e => {
+  snowMouse.x = e.clientX; snowMouse.y = e.clientY;
+  snowMouseMoveT = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+});
+
+function snowResize() {
+  const W = window.innerWidth || 0, H = window.innerHeight || 0;
+  const dpr = window.devicePixelRatio || 1;
+  snowCanvas.width = Math.floor(W * dpr);
+  snowCanvas.height = Math.floor(H * dpr);
+  snowCanvas.style.width = W + 'px';
+  snowCanvas.style.height = H + 'px';
+}
+function newFlake(W, H, fromTop) {
+  return {
+    x: Math.random() * W,
+    y: fromTop ? -12 - Math.random() * 60 : Math.random() * H,
+    r: 0.9 + Math.random() * 2.4,
+    vy: 26 + Math.random() * 58,
+    sway: 10 + Math.random() * 26,
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.5 + Math.random() * 0.5
+  };
+}
+function snowTargets() {
+  const list = [];
+  const add = (id, el, kind) => {
+    if (!el || typeof el.getBoundingClientRect !== 'function') return;
+    const r = el.getBoundingClientRect();
+    if (!r || r.width <= 0 || r.height <= 0) return;
+    list.push({ id, el, kind, r, pile: snowPiles[id] || 0 });
+  };
+  add('orb', orbWrapEl, 'orb');
+  add('ask', ask, 'rect');
+  add('send', send, 'pill');
+  add('dad', document.getElementById('dadBtn'), 'pill');
+  add('voice', document.getElementById('voiceBtn'), 'pill');
+  add('mic', document.getElementById('micBtn'), 'pill');
+  add('theme', document.getElementById('themeBtn'), 'pill');
+  add('clear', document.getElementById('clearBtn'), 'pill');
+  return list;
+}
+function shedSnow(s, amt) {
+  const r = s.r;
+  if (s.kind === 'orb') {
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = r.width / 2;
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (1.12 + 0.76 * (i / (n - 1)));
+      clumps.push({ x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad,
+        vx: Math.cos(a) * 45 + (Math.random() - 0.5) * 60,
+        vy: -25 - Math.random() * 45, r: 1.4 + Math.random() * 2.4 + amt * 2 });
+    }
+  } else if (s.kind === 'rect') {
+    const n = 16;
+    for (let i = 0; i < n; i++) {
+      const x = r.left + 6 + Math.random() * Math.max(1, r.width - 12);
+      clumps.push({ x, y: r.top - Math.random() * (2 + amt * 7),
+        vx: (Math.random() - 0.5) * 70, vy: 5 + Math.random() * 45, r: 1.2 + Math.random() * 2.2 + amt * 2 });
+    }
+  } else {
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = Math.min(r.width, r.height) / 2;
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * (1.08 + 0.84 * (i / (n - 1)));
+      clumps.push({ x: cx + Math.cos(a) * rad, y: cy + Math.sin(a) * rad,
+        vx: (Math.random() - 0.5) * 95, vy: -10 + Math.random() * 35, r: 1.2 + Math.random() * 2 + amt * 2 });
+    }
+  }
+}
+function drawSnowBumps(ctx, x0, x1, y, amt, seed) {
+  const w = x1 - x0;
+  if (w <= 0) return;
+  const n = Math.max(2, Math.round(w / 14));
+  const maxR = 1.2 + amt * 8;
+  ctx.fillStyle = 'rgba(255,255,255,0.94)';
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const edge = Math.min(1, Math.min(t, 1 - t) * 6 + 0.15);
+    const jitter = 0.55 + 0.45 * Math.abs(Math.sin(i * 12.9898 + seed));
+    const rr = maxR * edge * jitter;
+    ctx.beginPath();
+    ctx.arc(x0 + t * w, y, rr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x0 + 2, y - 1.5, Math.max(0, w - 4), Math.max(1.5, maxR * 0.8), 4);
+  else ctx.rect(x0 + 2, y - 1.5, Math.max(0, w - 4), Math.max(1.5, maxR * 0.8));
+  ctx.fill();
+}
+function drawSnowCap(ctx, cx, cy, rad, amt, seed) {
+  if (amt < 0.02) return;
+  const th = 1.6 + amt * 9;
+  ctx.strokeStyle = 'rgba(255,255,255,0.94)';
+  ctx.fillStyle = 'rgba(255,255,255,0.94)';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = th;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad + th * 0.1, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+  const n = 3 + Math.round(amt * 3);
+  for (let i = 0; i <= n; i++) {
+    const a = Math.PI * (1.1 + 0.8 * (i / n));
+    const rr = th * (0.35 + 0.28 * Math.abs(Math.sin(i * 7.31 + seed)));
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * (rad + th * 0.1), cy + Math.sin(a) * (rad + th * 0.1), rr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+function drawOrbSnow(ctx, r, amt) {
+  if (amt < 0.02) return;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = r.width / 2 * 0.94;
+  const th = 2.5 + amt * 15;
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = th;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, Math.PI * 1.14, Math.PI * 1.86);
+  ctx.stroke();
+  const n = 5 + Math.round(amt * 6);
+  for (let i = 0; i <= n; i++) {
+    const a = Math.PI * (1.14 + 0.72 * (i / n));
+    const rr = th * (0.3 + 0.3 * Math.abs(Math.sin(i * 9.7 + 1.3)));
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, rr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+function flakeLandsOn(f, s) {
+  const r = s.r;
+  if (s.kind === 'orb') {
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = r.width / 2;
+    const dx = f.x - cx, dy = f.y - cy;
+    return dy < 0 && dx * dx + dy * dy < rad * rad;
+  }
+  if (s.kind === 'rect') return f.x > r.left - 4 && f.x < r.right + 4 && f.y > r.top - 2 && f.y < r.top + 8;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = Math.min(r.width, r.height) / 2;
+  const dx = f.x - cx, dy = f.y - cy;
+  return dy < 0 && dx * dx + dy * dy < (rad + 3) * (rad + 3);
+}
+function snowFrame(ts) {
+  const W = window.innerWidth || 0, H = window.innerHeight || 0;
+  const dpr = window.devicePixelRatio || 1;
+  if (snowCanvas.width !== Math.floor(W * dpr) || snowCanvas.height !== Math.floor(H * dpr)) snowResize();
+  const dt = Math.min(0.05, (ts - snowLast) / 1000 || 0.016);
+  snowLast = ts;
+  snowTime += dt;
+  const ctx = snowCtx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // snow slowly piles up on every surface
+  const surfs = snowTargets();
+  for (const s of surfs) {
+    snowPiles[s.id] = Math.min(1, (snowPiles[s.id] || 0) + dt * (s.kind === 'orb' ? 0.045 : 0.055));
+  }
+  // orb keeps spinning -> snow slips off the top over time
+  snowOrbShedT += dt;
+  const orbS = surfs.find(s => s.kind === 'orb');
+  if (orbS && snowOrbShedT > 1.9 && (snowPiles.orb || 0) > 0.22) {
+    shedSnow(orbS, snowPiles.orb * 0.5);
+    snowPiles.orb = Math.max(0.08, snowPiles.orb - 0.2);
+    snowOrbShedT = 0;
+  }
+  // moving the mouse over an element knocks its snow off
+  const mouseActive = (ts - snowMouseMoveT) < 400;
+  if (mouseActive) {
+    const mx = snowMouse.x, my = snowMouse.y, pad = 8;
+    for (const s of surfs) {
+      const r = s.r;
+      if ((snowPiles[s.id] || 0) > 0.06 && mx > r.left - pad && mx < r.right + pad && my > r.top - pad && my < r.bottom + pad) {
+        shedSnow(s, snowPiles[s.id]);
+        snowPiles[s.id] = 0;
+      }
+    }
+  }
+
+  // falling flakes
+  while (flakes.length < 110) flakes.push(newFlake(W, H, false));
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < flakes.length; i++) {
+    const f = flakes[i];
+    f.y += f.vy * dt;
+    f.x += Math.sin(snowTime * 1.4 + f.phase) * f.sway * dt + 6 * dt;
+    let landed = false;
+    for (const s of surfs) {
+      if (flakeLandsOn(f, s)) {
+        snowPiles[s.id] = Math.min(1, (snowPiles[s.id] || 0) + (s.kind === 'orb' ? 0.013 : 0.01));
+        landed = true;
+      }
+    }
+    if (landed || f.y > H + 12 || f.x > W + 20 || f.x < -20) { flakes[i] = newFlake(W, H, true); continue; }
+    ctx.globalAlpha = f.alpha;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // falling snow clumps (shed from piles)
+  ctx.fillStyle = '#ffffff';
+  for (let i = clumps.length - 1; i >= 0; i--) {
+    const c = clumps[i];
+    c.vy += 620 * dt;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    if (c.y > H + 14) { clumps.splice(i, 1); continue; }
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // snow piles drawn on top of the UI
+  surfs.forEach((s, idx) => {
+    const amt = snowPiles[s.id] || 0;
+    if (amt < 0.02) return;
+    const r = s.r;
+    if (s.kind === 'orb') drawOrbSnow(ctx, r, amt);
+    else if (s.kind === 'rect') drawSnowBumps(ctx, r.left + 3, r.right - 3, r.top + 1, amt, idx * 3.7 + 1);
+    else drawSnowCap(ctx, r.left + r.width / 2, r.top + r.height / 2, Math.min(r.width, r.height) / 2, amt, idx * 5.1 + 2);
+  });
+}
+function snowLoop(ts) {
+  if (!snowOn) return;
+  try { snowFrame(ts); } catch(e) {}
+  snowRAF = requestAnimationFrame(snowLoop);
+}
+function startSnow() {
+  if (snowOn) return;
+  snowOn = true;
+  try { snowResize(); } catch(e) {}
+  snowLast = (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0;
+  snowRAF = requestAnimationFrame(snowLoop);
+}
+function stopSnow() {
+  snowOn = false;
+  if (snowRAF && typeof cancelAnimationFrame === 'function') { try { cancelAnimationFrame(snowRAF); } catch(e) {} }
+  snowRAF = 0;
+  flakes.length = 0; clumps.length = 0;
+  for (const k in snowPiles) delete snowPiles[k];
+  try { snowCtx.setTransform(1, 0, 0, 1, 0, 0); snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height); } catch(e) {}
+}
+
 /* ============ ITEM #7: APP THEME — colors follow the orb ============ */
-const THEMES = ['pink','violet','blue','green','orange'];
-const THEME_EMOJI = { pink:'🌸', violet:'💜', blue:'💙', green:'💚', orange:'🧡' };
+const THEMES = ['pink','violet','blue','green','orange','winter'];
+const THEME_EMOJI = { pink:'🌸', violet:'💜', blue:'💙', green:'💚', orange:'🧡', winter:'❄️' };
 let THEME = 'pink';
 try { THEME = localStorage.getItem('orb_theme') || 'pink'; } catch(e) {}
 function setTheme(t) {
@@ -1612,6 +1878,7 @@ function setTheme(t) {
   const tb = document.getElementById('themeBtn');
   if (tb) { tb.textContent = THEME_EMOJI[t]; tb.title = `Theme: ${t} — colors follow the orb (click to change)`; }
   try { localStorage.setItem('orb_theme', t); } catch(e) {}
+  if (t === 'winter') startSnow(); else stopSnow();
 }
 try { setTheme(THEME); } catch(e) { setTheme('pink'); }
 document.getElementById('themeBtn').addEventListener('click', () => {
